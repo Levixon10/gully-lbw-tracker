@@ -4,6 +4,7 @@ import { drawReplay, drawStumpsView, drawPitchMap } from './draw.js';
 import { judge } from './judge.js';
 import { state } from '../state.js';
 import { announce } from './speak.js';
+import { shareDecision } from './share.js';
 
 const LABELS = {
   'in-line': 'In line', 'outside-off': 'Outside off', 'outside-leg': 'Outside leg', 'full-toss': 'Full toss',
@@ -105,6 +106,7 @@ function play() {
 export function initResult() {
   $('#res-scrub').addEventListener('input', e => { cancelAnimationFrame(playing); frameIndex = +e.target.value; renderReplay(); });
   $('#res-play').addEventListener('click', play);
+  $('#res-share').addEventListener('click', shareDecision);
   $('#res-shot').addEventListener('change', e => {
     state.session.shotOffered = e.target.checked;
     judge(); renderAll();
