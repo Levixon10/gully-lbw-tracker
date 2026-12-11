@@ -10,6 +10,10 @@ import { GRAVITY } from '../config.js';
 export function pathToStumps(model, params, tImpact, R) {
   const start = model.position(params, tImpact);
   const v = model.velocity(params, tImpact);
+  if (start[1] < R) {               // extrapolated into the ground: it pitched
+    start[1] = R;
+    if (v[1] < 0) { v[1] = -v[1] * 0.55; v[0] *= 0.95; v[2] *= 0.88; }
+  }
   if (v[2] >= 0) return { point: null, path: [start] };     // ball not travelling to the stumps
   if (start[2] <= 0) return { point: [start[0], start[1]], path: [start] }; // already at the stumps
   const path = [];
