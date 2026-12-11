@@ -6,6 +6,17 @@ import { project, pixelRay, rayAtPlane, pixelToGround, apparentRadius, cameraCen
 import { GRAVITY } from '../config.js';
 
 const PIXEL_SIGMA = 1.0;
+const HUBER_PX = 2.0;
+
+/**
+ * Huber-ise a residual: squares of the result sum to the Huber loss, so
+ * biased detections (ball over the stumps, half-hidden by a pad) pull the
+ * fit linearly instead of quadratically.
+ */
+function huber(r, c = HUBER_PX) {
+  const a = Math.abs(r);
+  return a <= c ? r : Math.sign(r) * Math.sqrt(2 * c * a - c * c);
+}
 
 function pointAt(P, pt, z) {
   return rayAtPlane(pixelRay(P, [pt.x, pt.y]), 2, z);
@@ -68,7 +79,7 @@ export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength, maxIter = 2
       const X = model.position(p, pt.t);
       const px = project(P, X);
       if (!px) { res.push(1e3, 1e3); continue; }
-      res.push((px[0] - pt.x) / PIXEL_SIGMA, (px[1] - pt.y) / PIXEL_SIGMA);
+      res.push(huber((px[0] - pt.x) / PIXEL_SIGMA), huber((px[1] - pt.y) / PIXEL_SIGMA));
       // Stay physical: over the pitch, above the ground.
       res.push(Math.max(0, X[2] - (pitchLength + 2)) / 0.3, Math.max(0, -2 - X[2]) / 0.3, Math.max(0, R * 0.5 - X[1]) / 0.05);
       if (pt.r >= 1.5) {
