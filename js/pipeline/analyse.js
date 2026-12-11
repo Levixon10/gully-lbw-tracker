@@ -31,9 +31,10 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
   }
 
   const fit = fitWithTrim({ P, pts: pre, bounceIndex, R, pitchLength: settings.pitchLength });
-  fit.preBounce = bounceIndex ?? 0;
-  const lastUsed = pre[fit.used - 1];
-  const next = pts[fit.used];
+  fit.preBounce = fit.bounceIndex ?? 0;
+  const lastUsed = fit.usedPoints[fit.usedPoints.length - 1];
+  const lastIdx = pts.indexOf(lastUsed);
+  const next = pts[lastIdx + 1];
   const tImpact = next ? (lastUsed.t + next.t) / 2 : lastUsed.t + step / 2;
 
   const assessment = assessLbw({
@@ -47,7 +48,7 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
     R,
     tImpact,
     bounceIndex,
-    impactIndex: fit.used,
+    impactIndex: lastIdx + 1,
     track: pts,
   };
 }
