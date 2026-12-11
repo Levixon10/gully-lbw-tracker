@@ -48,3 +48,17 @@ test('a track that stops far from the batter is refused', () => {
   assert.equal(r.ok, false);
   assert.match(r.error, /lost|few/i);
 });
+
+test('yorker hitting the toe two frames after pitching is OUT', () => {
+  const r = run({ release: [0.2, 2.2, 19], bounce: [0.0, 1.6], speed: 26, padZ: 0.9 }, { seed: 3 });
+  assert.ok(r.ok, r.error);
+  assert.equal(r.verdict, 'OUT', r.decision.reason);
+});
+
+test('impact outside off depends on the shot', () => {
+  const opts = { release: [0.1, 2.1, 19], bounce: [-0.05, 4.6], sideways: -0.45, padZ: 1.2 };
+  const a = run(opts, { shotOffered: true });
+  assert.ok(a.ok, a.error);
+  assert.equal(a.decision.impact, 'outside-off');
+  assert.equal(a.verdict, 'NOT OUT');
+});
