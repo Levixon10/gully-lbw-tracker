@@ -36,8 +36,8 @@ export function assessLbw({ fit, tImpact, frameStep, R, settings, shotOffered = 
   const geometry = lbwGeometry(fit, tImpact, R);
   const decision = decide(geometry, settings, R, shotOffered);
   const rand = rng(seed);
-  const inflate = Math.max(1, (fit.rmsPx || 1) ** 2);
-  const draws = sampleParams(fit.params, fit.covariance, samples, rand, inflate);
+  // The covariance from the fit is already scaled by the residual variance.
+  const draws = sampleParams(fit.params, fit.covariance, samples, rand);
   const tallies = { OUT: 0, 'NOT OUT': 0, pitching: {}, impact: {}, wickets: {} };
   const cloud = [];
   for (const p of draws) {
