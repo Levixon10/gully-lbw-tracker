@@ -27,6 +27,7 @@ for (const sc of SCENARIOS) {
   const truth = decide(lbwGeometry({ model: d.model, params: d.params }, d.tPad, R), s, R);
   const tg = lbwGeometry({ model: d.model, params: d.params }, d.tPad, R);
   const row = [];
+  let se = 0, sn = 0;
   for (let seed = first; seed < first + seeds; seed++) {
     const frames = renderDelivery(d, P, { width: W, height: H, fps: 60, settings: s, seed: seed * 7919 });
     const { track } = trackBall(frames, opts);
@@ -36,10 +37,11 @@ for (const sc of SCENARIOS) {
     const ok = r.verdict === truth.verdict;
     if (ok) right++;
     if (r.geometry.atStumps && tg.atStumps) {
-      errSum += Math.hypot(r.geometry.atStumps[0] - tg.atStumps[0], r.geometry.atStumps[1] - tg.atStumps[1]); errN++;
+      const e = Math.hypot(r.geometry.atStumps[0] - tg.atStumps[0], r.geometry.atStumps[1] - tg.atStumps[1]);
+      errSum += e; errN++; se += e; sn++;
     }
     row.push(`${ok ? '✓' : '✗'}${Math.round(r.confidence * 100)}`);
   }
-  console.log(`${sc.name.padEnd(36)} truth ${truth.verdict.padEnd(7)} ${row.join(' ')}`);
+  console.log(`${sc.name.padEnd(36)} truth ${truth.verdict.padEnd(7)} ${row.join(' ').padEnd(26)} err ${sn ? (100 * se / sn).toFixed(1) : '–'} cm`);
 }
 console.log(`\nCorrect ${right}/${total} (${Math.round(100 * right / total)}%), mean stump-point error ${(100 * errSum / Math.max(1, errN)).toFixed(1)} cm`);
