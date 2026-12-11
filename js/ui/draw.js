@@ -86,9 +86,8 @@ export function drawReplay(ctx, { image, w, h, scale, P, result, t, shift = [0, 
 export function drawStumpsView(ctx, w, h, { settings, R, atStumps, cloud = [], decision }) {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#0b1220'; ctx.fillRect(0, 0, w, h);
-  const span = 0.9;                                   // metres shown left-right
-  const sc = w / span;
   const ground = h - 24;
+  const sc = Math.min(w / 1.2, (ground - 20) / (settings.stumpHeight + 0.35)); // px per metre
   const X = x => w / 2 + x * sc, Y = y => ground - y * sc;
   const hw = settings.stumpWidth / 2, sh = settings.stumpHeight;
 
