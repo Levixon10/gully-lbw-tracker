@@ -156,7 +156,7 @@ export function physicalBounce([, , , ux, uy, uz, vx, vy, vz]) {
  * @param {(p)=>boolean} isNear is a track point near enough to the batter to be the impact
  * @param {(head)=>number|null} bounceOf bounce index finder for a track prefix
  */
-export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, bounceOf, minHead = 6 }) {
+export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, bounceOf, minHead = 6, debug = null }) {
   let knownBounce = null; // a bounce this scan has already confirmed
   for (let k = minHead; k < pts.length - 1; k++) {
     if (!isNear(pts[k])) continue;
@@ -172,18 +172,29 @@ export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, boun
       return px ? Math.hypot(px[0] - q.x, px[1] - q.y) : Infinity;
     };
     if (!(err(pts[k]) > tol && err(pts[k + 1]) > tol)) continue;
+    debug?.({ k, t: pts[k].t, b, tol, e1: err(pts[k]), e2: err(pts[k + 1]) });
     // Prediction broke, but maybe only because the path was poorly pinned
     // down (e.g. seam movement just after pitching). If the next points can
     // be absorbed into the same flight path, it was not an impact.
     if (b !== null && k + 3 <= pts.length) {
-      const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: b, R, pitchLength, maxIter: 80 });
-      if (g.isBounce && g.pixelErrors.slice(k).every(e => e < tol) && Math.max(...g.pixelErrors) < 2 * tol && physicalBounce(g.params)) continue;
+      // the bounce frame itself is only known to +-1 frame
+      const absorbed = [b, b + 1, b - 1].some(bi => {
+        if (bi < 2 || bi > k + 1) return false;
+        const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: bi, R, pitchLength, maxIter: 80 });
+        return g.isBounce && g.pixelErrors.slice(k).every(e => e < tol) && physicalBounce(g.params);
+      });
+      if (absorbed) continue;
     }
     // The path broke. Was it just the ball pitching? Try a bounce right here.
     if (b === null) { // no bounce yet: a break may just be the ball pitching
       let isPitch = false;
-      // the bounce falls between two frames: try it either side of point k
-      for (const bi of [k, k + 1]) {
+      // a small wobble before pitching is not an impact either
+      if (k + 3 <= pts.length) {
+        const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: null, R, pitchLength, maxIter: 80 });
+        if (g.pixelErrors.slice(k).every(e => e < tol)) continue;
+      }
+      // the ball may be about to pitch: try a bounce over the next few frames
+      for (const bi of [k, k + 1, k + 2, k + 3]) {
         if (bi + 2 > pts.length) continue;
         const g = fitTrajectory({ P, pts: pts.slice(0, bi + 2), bounceIndex: bi, R, pitchLength, maxIter: 80 });
         const tail = g.pixelErrors.slice(k);
