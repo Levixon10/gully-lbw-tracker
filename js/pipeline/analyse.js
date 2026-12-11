@@ -1,0 +1,53 @@
+// End-to-end analysis of a tracked delivery: segment, fit, decide, score.
+import { findBounce, findImpact, medianStep } from '../physics/segment.js';
+import { fitWithTrim } from '../physics/fit3d.js';
+import { assessLbw } from '../lbw/confidence.js';
+import { BALLS, MIN_TRACK_POINTS } from '../config.js';
+
+/**
+ * @param {object} o
+ * @param {number[][]} o.P              camera projection matrix
+ * @param {Array<{t,x,y,r}>} o.track    ball track (seconds, pixels)
+ * @param {object} o.settings
+ * @param {boolean} [o.shotOffered]
+ * @param {{bounceIndex?:number|null, impactIndex?:number}} [o.overrides]
+ */
+export function analyseDelivery({ P, track, settings, shotOffered = true, overrides = {} }) {
+  const R = BALLS[settings.ball]?.radius ?? 0.035;
+  const pts = track.slice().sort((a, b) => a.t - b.t);
+  if (pts.length < MIN_TRACK_POINTS) {
+    return { ok: false, error: `Only ${pts.length} ball positions found — need at least ${MIN_TRACK_POINTS}. Try marking the ball manually.` };
+  }
+  const step = medianStep(pts);
+
+  // Impact first on the raw track (bounce search must not see post-impact points).
+  let bounceGuess = 'bounceIndex' in overrides ? overrides.bounceIndex : findBounce(pts).index;
+  let impactIndex = overrides.impactIndex ?? findImpact(pts, bounceGuess ?? 0);
+  const pre = pts.slice(0, impactIndex);
+  const bounceIndex = 'bounceIndex' in overrides ? overrides.bounceIndex : findBounce(pre).index;
+
+  if (pre.length < MIN_TRACK_POINTS) {
+    return { ok: false, error: 'Too few ball positions before the impact.' };
+  }
+
+  const fit = fitWithTrim({ P, pts: pre, bounceIndex, R, pitchLength: settings.pitchLength });
+  fit.preBounce = bounceIndex ?? 0;
+  const lastUsed = pre[fit.used - 1];
+  const next = pts[fit.used];
+  const tImpact = next ? (lastUsed.t + next.t) / 2 : lastUsed.t + step / 2;
+
+  const assessment = assessLbw({
+    fit, tImpact, frameStep: step, R, settings, shotOffered,
+    samples: settings.monteCarloSamples ?? 400,
+  });
+  return {
+    ok: true,
+    ...assessment,
+    fit,
+    R,
+    tImpact,
+    bounceIndex,
+    impactIndex: fit.used,
+    track: pts,
+  };
+}
