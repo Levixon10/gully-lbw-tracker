@@ -1,0 +1,42 @@
+// Default dimensions and tunables. All lengths in metres.
+
+export const GRAVITY = 9.81;
+
+export const BALLS = {
+  leather: { label: 'Leather (cricket) ball', radius: 0.0360 },
+  tennis:  { label: 'Tennis ball (taped or plain)', radius: 0.0335 },
+  rubber:  { label: 'Rubber / plastic ball', radius: 0.0340 },
+};
+
+export const BALL_COLOURS = {
+  any:    { label: 'Any colour (motion only)' },
+  red:    { label: 'Red', hue: [340, 20], minSat: 0.35 },
+  white:  { label: 'White', minVal: 0.75, maxSat: 0.25 },
+  yellow: { label: 'Tennis yellow / green', hue: [45, 95], minSat: 0.35 },
+  pink:   { label: 'Pink', hue: [300, 345], minSat: 0.25 },
+  orange: { label: 'Orange', hue: [15, 45], minSat: 0.4 },
+};
+
+export const DEFAULT_SETTINGS = {
+  pitchLength: 20.12,        // stump to stump (22 yards)
+  stumpWidth: 0.2286,        // outside edge to outside edge (9 in)
+  stumpHeight: 0.711,        // top of the bails (28 in)
+  nearRefDistance: 20.12,    // where the near calibration marks are (default: bowler's stumps)
+  nearRefWidth: 0.2286,      // spacing of the near calibration marks
+  ball: 'tennis',
+  ballColour: 'any',
+  batter: 'right',           // 'right' | 'left'
+  offSideOnLeft: true,       // for a right-hander seen from the bowler's end
+  umpiresCallOut: false,     // gully rule: treat umpire's call as OUT
+  ignoreLegSidePitching: false, // gully rule: allow LBW pitching outside leg
+  bufferSeconds: 3,
+  procWidth: 480,
+  monteCarloSamples: 400,
+};
+
+// Ratio of ball widths inside the zone for "umpire's call" style margins.
+export const UMPIRES_CALL_FRACTION = 0.5;
+
+// Track-quality thresholds.
+export const MIN_TRACK_POINTS = 5;
+export const MAX_REPROJECTION_PX = 6;
