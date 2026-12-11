@@ -14,6 +14,7 @@ import { decide } from '../js/lbw/rules.js';
 
 const SCENARIOS = (await import('../js/ui/demo-scenarios.js')).SCENARIOS;
 const seeds = +(process.argv[2] || 4);
+const first = +(process.argv[3] || 1);
 const W = 960, H = 540, R = 0.0335;
 const P = lookAtCamera({ eye: [0.1, 1.7, s.pitchLength + 1.2], target: [0, 0.3, 0], width: W, height: H, fovDeg: 40 });
 const far = apparentRadius(P, [0, 0.5, 0], R), near = apparentRadius(P, [0, 2, s.pitchLength - 1], R);
@@ -26,7 +27,7 @@ for (const sc of SCENARIOS) {
   const truth = decide(lbwGeometry({ model: d.model, params: d.params }, d.tPad, R), s, R);
   const tg = lbwGeometry({ model: d.model, params: d.params }, d.tPad, R);
   const row = [];
-  for (let seed = 1; seed <= seeds; seed++) {
+  for (let seed = first; seed < first + seeds; seed++) {
     const frames = renderDelivery(d, P, { width: W, height: H, fps: 60, settings: s, seed: seed * 7919 });
     const { track } = trackBall(frames, opts);
     const r = analyseDelivery({ P, track, settings: { ...s, monteCarloSamples: 150 } });
