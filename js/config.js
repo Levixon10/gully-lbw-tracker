@@ -30,6 +30,7 @@ export const DEFAULT_SETTINGS = {
   umpiresCallOut: false,     // gully rule: treat umpire's call as OUT
   ignoreLegSidePitching: false, // gully rule: allow LBW pitching outside leg
   bufferSeconds: 3,
+  memoryMB: 150,             // frame buffer budget (lower on old phones)
   procWidth: 480,
   monteCarloSamples: 400,
   maxImpactDistance: 5,      // refuse to judge if the track ends further out
