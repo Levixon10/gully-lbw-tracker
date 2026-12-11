@@ -36,6 +36,21 @@ export function renderBackground(P, width, height, settings) {
     const sky = y < horizon;
     data[i] = sky ? 170 : 70 + (y % 7); data[i + 1] = sky ? 200 : 120 + (x % 5); data[i + 2] = sky ? 235 : 60; data[i + 3] = 255;
   }
+  // pitch strip: fill each row between the projected pitch edges
+  const L = settings.pitchLength;
+  for (let y = Math.ceil(horizon) + 1; y < height; y++) {
+    let x0 = Infinity, x1 = -Infinity;
+    for (const [a, b] of [[[-1.5, 0, -1.5], [-1.5, 0, L + 1.5]], [[1.5, 0, -1.5], [1.5, 0, L + 1.5]]]) {
+      const p = project(P, a), q = project(P, b);
+      if (!p || !q || (y - p[1]) * (y - q[1]) > 0) continue;
+      const x = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]);
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+    }
+    for (let x = Math.max(0, Math.floor(x0)); x < Math.min(width, x1); x++) {
+      const i = (y * width + x) * 4;
+      data[i] = 196 + (x * 7 % 9); data[i + 1] = 176 + (y % 5); data[i + 2] = 120;
+    }
+  }
   // stumps at the batter's end
   const half = settings.stumpWidth / 2;
   for (const sx of [-half + 0.017, 0, half - 0.017]) {
