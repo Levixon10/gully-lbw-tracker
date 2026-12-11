@@ -9,9 +9,20 @@ import { state } from '../state.js';
 /** (Re)judge the current session from its track. */
 export function judge() {
   const s = state.session;
-  const track = s.manualTrack ?? s.track;
+  const track = (s.manualTrack ?? s.track).slice().sort((a, b) => a.t - b.t);
+  // Review marks are stored as frame numbers; the analysis wants track indices.
+  const overrides = {};
+  const o = s.overrides || {};
+  if (o.bounceFrame !== undefined) {
+    const i = track.findIndex(p => p.frame > o.bounceFrame);
+    overrides.bounceIndex = i < 0 ? null : i;
+  }
+  if (o.impactFrame !== undefined) {
+    const i = track.findIndex(p => p.frame >= o.impactFrame);
+    overrides.impactIndex = i < 0 ? track.length : i;
+  }
   s.result = analyseDelivery({
-    P: s.P, track, settings: state.settings, shotOffered: s.shotOffered, overrides: s.overrides,
+    P: s.P, track, settings: state.settings, shotOffered: s.shotOffered, overrides,
   });
   const r = s.result;
   const entry = r.ok
