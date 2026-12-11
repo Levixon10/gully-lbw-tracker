@@ -36,3 +36,16 @@ test('bounce is within one frame across seeds and lengths', () => {
     assert.ok(index !== null && Math.abs(index - truth) <= 1, `fps ${fps} z ${bz} seed ${seed}: ${index} vs ${truth}`);
   }
 });
+
+import { cleanTrack } from '../js/physics/segment.js';
+test('cleanTrack drops a lone outlier but keeps a real kink', () => {
+  const d = makeDelivery({ bounce: [0, 6] });
+  const pts = observe(d, P, { fps: 60, noisePx: 0.3 }).filter(p => p.t <= d.tPad);
+  const bad = pts.map(p => ({ ...p }));
+  bad[10].y += 25;
+  const { pts: kept, removed } = cleanTrack(bad);
+  assert.equal(removed.length, 1);
+  assert.equal(removed[0].t, bad[10].t);
+  const b = findBounce(kept).index;
+  assert.ok(b !== null, 'bounce survives cleaning');
+});
