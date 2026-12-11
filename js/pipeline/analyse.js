@@ -2,7 +2,7 @@
 import { findBounce, medianStep, cleanTrack } from '../physics/segment.js';
 import { fitWithTrim, fitTrajectory, scanImpact3d } from '../physics/fit3d.js';
 import { assessLbw } from '../lbw/confidence.js';
-import { BALLS, MIN_TRACK_POINTS } from '../config.js';
+import { BALLS, MIN_TRACK_POINTS, MAX_REPROJECTION_PX } from '../config.js';
 
 /**
  * @param {object} o
@@ -52,6 +52,10 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
   const tImpact = next ? (lastUsed.t + next.t) / 2 : lastUsed.t + step / 2;
 
   const impactPos = fit.model.position(fit.params, tImpact);
+  const doubt = implausible(fit, pts[0].t, tImpact, settings);
+  if (doubt) {
+    return { ok: false, fit, track: pts, error: `That doesn't look like a delivery: ${doubt}. Mark the ball by hand in Review if it was.` };
+  }
   if (impactPos[2] > (settings.maxImpactDistance ?? 5)) {
     return {
       ok: false, fit, track: pts,
@@ -75,4 +79,15 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
     track: pts,
     removed,
   };
+}
+
+/** Reasons a fitted "track" is not a bowled ball (null when it looks fine). */
+export function implausible(fit, tFirst, tImpact, settings) {
+  const a = fit.model.position(fit.params, tFirst);
+  const b = fit.model.position(fit.params, tImpact);
+  const speed = -fit.model.velocity(fit.params, tImpact)[2];
+  if (fit.rmsPx > MAX_REPROJECTION_PX) return `the path fits the video poorly (${fit.rmsPx.toFixed(1)} px)`;
+  if (!(speed > 5 && speed < 50)) return `pace of ${(speed * 3.6).toFixed(0)} km/h towards the batter`;
+  if (a[2] - b[2] < Math.min(4, settings.pitchLength * 0.3)) return `it only travelled ${(a[2] - b[2]).toFixed(1)} m down the pitch`;
+  return null;
 }

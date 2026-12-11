@@ -62,3 +62,17 @@ test('impact outside off depends on the shot', () => {
   assert.equal(a.decision.impact, 'outside-off');
   assert.equal(a.verdict, 'NOT OUT');
 });
+
+import { implausible } from '../js/pipeline/analyse.js';
+test('a static wobble is not a delivery', () => {
+  // points jittering around one pixel: the timer digits on a test pattern
+  const track = Array.from({ length: 30 }, (_, i) => ({ t: i / 30, x: 120 + (i % 3), y: 200 + ((i * 7) % 4), r: 2 }));
+  const r = analyseDelivery({ P, track, settings });
+  assert.equal(r.ok, false);
+});
+
+test('a real delivery passes the plausibility gate', () => {
+  const r = run({ bounce: [0, 5] });
+  assert.ok(r.ok, r.error);
+  assert.equal(implausible(r.fit, r.track[0].t, r.tImpact, settings), null);
+});
