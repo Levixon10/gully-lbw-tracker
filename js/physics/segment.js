@@ -49,7 +49,7 @@ export function findBounce(pts, { minSide = 2, window = 6 } = {}) {
  * just after the last point. Returns the index of the first post-impact
  * point, or pts.length if none.
  */
-export function findImpact(pts, from = 0, { windowSec = 0.18, minBefore = 3, threshold = 6 } = {}) {
+export function findImpact(pts, from = 0, { windowSec = 0.18, minBefore = 2, threshold = 6 } = {}) {
   const n = pts.length;
   const window = Math.max(5, Math.round(windowSec / medianStep(pts)));
   const fit2 = (lo, hi, deg) => {
