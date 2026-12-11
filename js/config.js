@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS = {
   memoryMB: 150,             // frame buffer budget (lower on old phones)
   procWidth: 480,
   monteCarloSamples: 400,
+  diffThreshold: 18,         // grey-level change that counts as motion
   maxImpactDistance: 5,      // refuse to judge if the track ends further out
 };
 
