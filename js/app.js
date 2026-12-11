@@ -10,6 +10,7 @@ import { initHistory } from './ui/history.js';
 import { initHelp } from './ui/help.js';
 import { initDemo } from './ui/demo.js';
 import { stopCamera } from './capture/camera.js';
+import { allowSleep } from './capture/wakeLock.js';
 import { state, refreshStored } from './state.js';
 
 function homeStatus() {
@@ -23,7 +24,7 @@ function homeStatus() {
 }
 
 wireNavigation();
-registerScreen('home', { enter: () => { stopCamera(); homeStatus(); } });
+registerScreen('home', { enter: () => { stopCamera(); allowSleep(); homeStatus(); } });
 initCalibrate();
 initLive();
 initJudge();

@@ -8,6 +8,7 @@ import { base64ToBytes } from '../store/codec.js';
 import { corridorPolygon } from '../vision/roi.js';
 import { project } from '../geometry/camera.js';
 import { state } from '../state.js';
+import { keepAwake } from '../capture/wakeLock.js';
 
 let buffer = null;
 let timer = 0;
@@ -75,6 +76,7 @@ export function initLive() {
       const crop = cropFromPolygon(corridorPolygon(Pv, { zMax: state.settings.pitchLength + 1, halfWidth: 1.8 }), v.videoWidth, v.videoHeight);
       buffer = new FrameBuffer({ seconds: state.settings.bufferSeconds, crop, budgetMB: state.settings.memoryMB ?? 150 });
       buffer.start(v, info.fps || 30);
+      keepAwake();
       overlay();
       clearInterval(timer);
       timer = setInterval(updateInfo, 500);
