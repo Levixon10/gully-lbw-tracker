@@ -103,3 +103,36 @@ export function medianStep(pts) {
   d.sort((a, b) => a - b);
   return d[d.length >> 1] || 1 / 30;
 }
+
+/**
+ * Remove isolated bad detections before segmentation. A point is dropped
+ * only if it disagrees with BOTH the extrapolation of the points before it
+ * and of the points after it — a genuine kink (bounce, impact) always agrees
+ * with one side, so it survives.
+ * @returns {{pts:Array, removed:Array}}
+ */
+export function cleanTrack(pts, { side = 4, tolPx = 4 } = {}) {
+  const extrap = (seg, t) => {
+    if (seg.length < 3) return null;
+    const ts = seg.map(p => p.t), deg = seg.length >= 4 ? 2 : 1;
+    const cx = polyfit(ts, seg.map(p => p.x), deg), cy = polyfit(ts, seg.map(p => p.y), deg);
+    return cx && cy ? [polyval(cx, t), polyval(cy, t)] : null;
+  };
+  const flags = pts.map((p, i) => {
+    const L = extrap(pts.slice(Math.max(0, i - side), i), p.t);
+    const R = extrap(pts.slice(i + 1, i + 1 + side), p.t);
+    const tol = Math.max(tolPx, 1.5 * (p.r || 0));
+    const e = q => (q ? Math.hypot(q[0] - p.x, q[1] - p.y) : Infinity);
+    const m = Math.min(e(L), e(R));
+    if (!Number.isFinite(m)) return false;
+    return L && R ? m > tol : m > 2 * tol;
+  });
+  // Consecutive disagreeing points mean something really happened there
+  // (bounce and pad a frame apart): keep them, drop only isolated ones.
+  const keep = [], removed = [];
+  pts.forEach((p, i) => {
+    const isolated = flags[i] && !flags[i - 1] && !flags[i + 1];
+    (isolated ? removed : keep).push(p);
+  });
+  return { pts: keep, removed };
+}
