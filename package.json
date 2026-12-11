@@ -1,0 +1,12 @@
+{
+  "name": "gully-lbw-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phone-based LBW decision tracker for gully/local cricket",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "bash scripts/serve.sh"
+  },
+  "license": "MIT"
+}
