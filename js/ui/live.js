@@ -1,6 +1,6 @@
 // Live umpiring screen: keep a rolling video buffer and wait for an appeal.
 import { $, registerScreen, go, toast, containBox } from './dom.js';
-import { startCamera, describe } from '../capture/camera.js';
+import { startCamera, describe, setZoom } from '../capture/camera.js';
 import { FrameBuffer, cropFromPolygon } from '../capture/frameBuffer.js';
 import { estimateShift } from '../capture/stabilize.js';
 import { cameraFromCalibration } from '../store/calibration.js';
@@ -67,6 +67,7 @@ export function initLive() {
       if (!state.cal) { toast('Calibrate the stumps first.'); go('calibrate'); return; }
       const v = video();
       const info = await startCamera(v);
+      if (state.cal.zoom && state.cal.zoom !== 1) await setZoom(state.cal.zoom);
       if (info.width && state.cal.videoW && Math.abs(info.width / info.height - state.cal.videoW / state.cal.videoH) > 0.02) {
         toast('Camera shape changed since calibration — please recalibrate.', 4000);
       }

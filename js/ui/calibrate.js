@@ -1,6 +1,6 @@
 // Calibration screen: freeze a frame, then tap the stumps and the near marks.
 import { $, registerScreen, go, toast, containBox } from './dom.js';
-import { startCamera } from '../capture/camera.js';
+import { startCamera, setZoom } from '../capture/camera.js';
 import { CAL_POINTS, saveCalibration, cameraFromCalibration } from '../store/calibration.js';
 import { cameraCenter, project } from '../geometry/camera.js';
 import { bytesToBase64 } from '../store/codec.js';
@@ -11,6 +11,7 @@ let frozen = null;      // canvas holding the frozen video frame (full resolutio
 let points = {};
 let order = [];
 let hover = null;       // finger position while dragging (normalised)
+let currentZoom = 1;    // camera zoom at calibration (must match while umpiring)
 
 const video = () => $('#cal-video');
 const canvas = () => $('#cal-canvas');
@@ -127,7 +128,7 @@ function save() {
     toast(`Calibration looks off (camera at ${C[2].toFixed(1)} m, ${C[1].toFixed(1)} m high). Check the taps or the pitch length setting.`, 5000);
     return;
   }
-  saveCalibration({ points, videoW: frozen.width, videoH: frozen.height, thumb: thumbOf(frozen), camera: C });
+  saveCalibration({ points, videoW: frozen.width, videoH: frozen.height, thumb: thumbOf(frozen), camera: C, zoom: currentZoom });
   refreshStored();
   toast(`Saved. Camera is ${(C[2] - s.pitchLength).toFixed(1)} m behind the bowler's stumps, ${C[1].toFixed(1)} m high.`, 3500);
   go('live');
@@ -150,12 +151,25 @@ export function initCalibrate() {
     draw();
   });
   $('#cal-save').addEventListener('click', save);
+  $('#cal-zoom').addEventListener('input', async e => {
+    if (frozen) return;
+    currentZoom = +e.target.value;
+    await setZoom(currentZoom);
+  });
   addEventListener('resize', () => { layout(); draw(); });
 
   registerScreen('calibrate', {
     async enter() {
       frozen = null; points = {}; order = []; hover = null;
-      await startCamera(video());
+      const info = await startCamera(video());
+      // Zoom makes the far stumps bigger (better tracking). It is saved with
+      // the calibration because the geometry depends on it.
+      const wrap = $('#cal-zoom-wrap'), z = $('#cal-zoom');
+      if (info.zoomRange) {
+        wrap.classList.remove('hidden');
+        z.min = info.zoomRange.min; z.max = Math.min(info.zoomRange.max, 4); z.step = info.zoomRange.step || 0.1;
+        currentZoom = info.zoom || 1; z.value = currentZoom;
+      } else wrap.classList.add('hidden');
       layout(); draw();
     },
     leave() { video().pause(); },
