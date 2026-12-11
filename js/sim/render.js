@@ -40,7 +40,7 @@ export function renderBackground(P, width, height, settings) {
   const L = settings.pitchLength;
   for (let y = Math.ceil(horizon) + 1; y < height; y++) {
     let x0 = Infinity, x1 = -Infinity;
-    for (const [a, b] of [[[-1.5, 0, -1.5], [-1.5, 0, L + 1.5]], [[1.5, 0, -1.5], [1.5, 0, L + 1.5]]]) {
+    for (const [a, b] of [[[-1.5, 0, -1.5], [-1.5, 0, L + 0.6]], [[1.5, 0, -1.5], [1.5, 0, L + 0.6]]]) {
       const p = project(P, a), q = project(P, b);
       if (!p || !q || (y - p[1]) * (y - q[1]) > 0) continue;
       const x = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]);
