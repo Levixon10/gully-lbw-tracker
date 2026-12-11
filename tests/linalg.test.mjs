@@ -26,3 +26,11 @@ test('least squares fits a line exactly', () => {
   const [c, m] = leastSquares(A, b);
   close(c, 1); close(m, 2);
 });
+
+import { cholesky } from '../js/math/linalg.js';
+test('cholesky reconstructs the matrix', () => {
+  const A = [[4, 12, -16], [12, 37, -43], [-16, -43, 98]];
+  const L = cholesky(A);
+  const LLt = matmul(L, L.map((_, i) => L.map(r => r[i])));
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) close(LLt[i][j], A[i][j]);
+});

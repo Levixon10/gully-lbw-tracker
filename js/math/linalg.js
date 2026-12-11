@@ -82,3 +82,21 @@ export function leastSquares(A, b) {
   const At = transpose(A);
   return solve(matmul(At, A), matvec(At, b));
 }
+
+/**
+ * Cholesky factor L (lower triangular, A = L L^T) of a symmetric positive
+ * semi-definite matrix. Tiny negative pivots from round-off are clamped.
+ */
+export function cholesky(A) {
+  const n = A.length;
+  const L = zeros(n, n);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j <= i; j++) {
+      let s = A[i][j];
+      for (let k = 0; k < j; k++) s -= L[i][k] * L[j][k];
+      if (i === j) L[i][j] = Math.sqrt(Math.max(s, 0));
+      else L[i][j] = L[j][j] > 1e-15 ? s / L[j][j] : 0;
+    }
+  }
+  return L;
+}
