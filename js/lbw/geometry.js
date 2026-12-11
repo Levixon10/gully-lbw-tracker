@@ -11,6 +11,7 @@ export function pathToStumps(model, params, tImpact, R) {
   const start = model.position(params, tImpact);
   const v = model.velocity(params, tImpact);
   if (v[2] >= 0) return { point: null, path: [start] };     // ball not travelling to the stumps
+  if (start[2] <= 0) return { point: [start[0], start[1]], path: [start] }; // already at the stumps
   const path = [];
   let [x, y, z] = start, [vx, vy, vz] = v;
   const dt = 1 / 500;
