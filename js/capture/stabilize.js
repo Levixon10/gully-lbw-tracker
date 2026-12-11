@@ -31,10 +31,11 @@ export function estimateShift(ref, cur, w, h, maxShift = 8) {
       if (s < best.score) best = { dx, dy, score: s };
     }
   }
-  // Sub-pixel refinement with a parabola through the neighbours.
+  // Sub-pixel refinement. SAD is V-shaped around the optimum, so fit a "V"
+  // (equal-angle lines) through the minimum and its two neighbours.
   const refine = (m, c, p) => {
-    const den = m - 2 * c + p;
-    return den > 1e-9 ? 0.5 * (m - p) / den : 0;
+    const den = 2 * (Math.max(m, p) - c);
+    return den > 1e-9 ? (m - p) / den : 0;
   };
   const { dx, dy } = best;
   if (Math.abs(dx) < maxShift && Math.abs(dy) < maxShift) {
