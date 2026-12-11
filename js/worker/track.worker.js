@@ -68,9 +68,11 @@ self.onmessage = e => {
       id, type: 'done', track: steadyTrack, shifts,
       candidateCounts: candidates.map(c => c.cands.length),
       roi: poly,
+      buffers: frames.map(f => f.data),
     }, frames.map(f => f.data));
   } catch (err) {
-    post({ id, type: 'error', message: err.message || String(err) });
+    // hand the frames back even on failure so they can still be reviewed
+    post({ id, type: 'error', message: err.message || String(err), buffers: frames.map(f => f.data) }, frames.map(f => f.data));
   }
 };
 
