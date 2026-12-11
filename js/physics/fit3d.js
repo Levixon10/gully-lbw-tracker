@@ -69,9 +69,10 @@ export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength }) {
       const px = project(P, X);
       if (!px) { res.push(1e3, 1e3); continue; }
       res.push((px[0] - pt.x) / PIXEL_SIGMA, (px[1] - pt.y) / PIXEL_SIGMA);
-      if (pt.r) {
+      if (pt.r >= 1.5) {
+        // Apparent size is a weak depth cue: tiny or blurred balls lie.
         const rp = apparentRadius(P, X, R, C);
-        res.push((rp - pt.r) / Math.max(0.6, 0.3 * pt.r));
+        res.push((rp - pt.r) / Math.max(1, 0.35 * pt.r));
       }
     }
     if (isBounce) {
@@ -95,22 +96,41 @@ export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength }) {
 }
 
 /**
- * Fit, then drop trailing points that clearly disagree with the path (they
- * are usually already deflected off the pad). Returns the fit plus how many
- * points were used.
+ * Fit robustly:
+ *  1. drop isolated outliers anywhere (false detections, e.g. the bowler's
+ *     hand at release or a shadow),
+ *  2. drop trailing points that disagree with the path (usually already
+ *     deflected off the pad).
+ * Returns the fit plus how many of the leading points were kept.
  */
-export function fitWithTrim({ P, pts, bounceIndex, R, pitchLength, maxTrim = 5 }) {
+export function fitWithTrim({ P, pts, bounceIndex, R, pitchLength, maxTrim = 4, maxOutliers = 4 }) {
   let used = pts.slice();
-  let fit = fitTrajectory({ P, pts: used, bounceIndex, R, pitchLength });
-  for (let i = 0; i < maxTrim && used.length > (bounceIndex ?? 0) + 3; i++) {
+  let bIdx = bounceIndex;
+  let fit = fitTrajectory({ P, pts: used, bounceIndex: bIdx, R, pitchLength });
+  const medianErr = errs => { const s = errs.slice().sort((a, b) => a - b); return s[s.length >> 1]; };
+
+  for (let i = 0; i < maxOutliers && used.length > 8; i++) {
     const errs = fit.pixelErrors;
-    const sorted = errs.slice().sort((a, b) => a - b);
-    const med = sorted[sorted.length >> 1];
-    const last = errs[errs.length - 1];
-    if (last <= Math.max(2.5, 3 * med)) break;
-    used = used.slice(0, -1);
-    fit = fitTrajectory({ P, pts: used, bounceIndex, R, pitchLength });
+    const med = medianErr(errs);
+    let worst = 0;
+    errs.forEach((e, k) => { if (e > errs[worst]) worst = k; });
+    if (errs[worst] <= Math.max(4, 5 * med)) break;
+    used = used.filter((_, k) => k !== worst);
+    if (bIdx !== null && worst < bIdx) bIdx--;
+    fit = fitTrajectory({ P, pts: used, bounceIndex: bIdx, R, pitchLength });
   }
+
+  // Trailing points: try trimming 0..maxTrim of them and keep the version
+  // whose per-degree-of-freedom error is lowest (slight bias to keep points).
+  const sigma2 = (f, n) => f.pixelErrors.reduce((s, e) => s + e * e, 0) / Math.max(1, 2 * n - f.model.nParams);
+  let best = { fit, used, score: sigma2(fit, used.length) };
+  for (let j = 1; j <= maxTrim && used.length - j > (bIdx ?? 0) + 3; j++) {
+    const u = used.slice(0, -j);
+    const f = fitTrajectory({ P, pts: u, bounceIndex: bIdx, R, pitchLength });
+    const score = sigma2(f, u.length) * (1 + 0.08 * j);
+    if (score < best.score) best = { fit: f, used: u, score };
+  }
+  fit = best.fit; used = best.used;
   const sq = fit.pixelErrors.reduce((s, e) => s + e * e, 0);
-  return { ...fit, used: used.length, rmsPx: Math.sqrt(sq / fit.pixelErrors.length) };
+  return { ...fit, usedPoints: used, used: used.length, bounceIndex: bIdx, rmsPx: Math.sqrt(sq / fit.pixelErrors.length) };
 }
