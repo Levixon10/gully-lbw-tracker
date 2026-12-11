@@ -1,11 +1,12 @@
 // Offline cache for the whole app (bump CACHE when shipping changes).
-const CACHE = 'gully-lbw-v1';
+const CACHE = 'gully-lbw-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './icons/icon.svg',
   './js/app.js',
   './js/capture/camera.js',
   './js/capture/frameBuffer.js',
   './js/capture/stabilize.js',
+  './js/capture/wakeLock.js',
   './js/config.js',
   './js/geometry/camera.js',
   './js/lbw/confidence.js',
@@ -30,6 +31,7 @@ const FILES = [
   './js/store/settings.js',
   './js/store/storage.js',
   './js/ui/calibrate.js',
+  './js/ui/demo-scenarios.js',
   './js/ui/demo.js',
   './js/ui/dom.js',
   './js/ui/draw.js',
@@ -40,6 +42,8 @@ const FILES = [
   './js/ui/result.js',
   './js/ui/review.js',
   './js/ui/settings.js',
+  './js/ui/share.js',
+  './js/ui/speak.js',
   './js/vision/blobs.js',
   './js/vision/detect.js',
   './js/vision/pixels.js',
