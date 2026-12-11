@@ -32,7 +32,8 @@ export function findBlobs(mask, width, height, { minArea = 2, maxArea = 5000, ke
     const bw = maxX - minX + 1, bh = maxY - minY + 1;
     const r = Math.sqrt(area / Math.PI);
     blobs.push({
-      cx: sx / area, cy: sy / area, area, minX, minY, maxX, maxY, r,
+      // pixel centres are at +0.5
+      cx: sx / area + 0.5, cy: sy / area + 0.5, area, minX, minY, maxX, maxY, r,
       fill: area / (bw * bh),                       // ~0.785 for a disc
       aspect: Math.max(bw, bh) / Math.min(bw, bh),  // 1 for a disc
       pixels,
