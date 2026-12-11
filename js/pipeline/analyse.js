@@ -1,6 +1,6 @@
 // End-to-end analysis of a tracked delivery: segment, fit, decide, score.
-import { findBounce, findImpact, medianStep } from '../physics/segment.js';
-import { fitWithTrim, scanImpact3d } from '../physics/fit3d.js';
+import { findBounce, medianStep, cleanTrack } from '../physics/segment.js';
+import { fitWithTrim, fitTrajectory, scanImpact3d } from '../physics/fit3d.js';
 import { assessLbw } from '../lbw/confidence.js';
 import { BALLS, MIN_TRACK_POINTS } from '../config.js';
 
@@ -14,20 +14,28 @@ import { BALLS, MIN_TRACK_POINTS } from '../config.js';
  */
 export function analyseDelivery({ P, track, settings, shotOffered = true, overrides = {} }) {
   const R = BALLS[settings.ball]?.radius ?? 0.035;
-  const pts = track.slice().sort((a, b) => a.t - b.t);
+  const sorted = track.slice().sort((a, b) => a.t - b.t);
+  // Hand-marked points are trusted; only automatic detections get cleaned.
+  const hasManual = sorted.some(p => p.manual);
+  const { pts, removed } = hasManual ? { pts: sorted, removed: [] } : cleanTrack(sorted);
   if (pts.length < MIN_TRACK_POINTS) {
     return { ok: false, error: `Only ${pts.length} ball positions found — need at least ${MIN_TRACK_POINTS}. Try marking the ball manually.` };
   }
   const step = medianStep(pts);
 
-  // Impact first on the raw track (bounce search must not see post-impact points).
-  let bounceGuess = 'bounceIndex' in overrides ? overrides.bounceIndex : findBounce(pts).index;
+  // Impact first (the bounce search must not see post-impact points). Only
+  // frames where the ball is within a few metres of the batter can be the impact.
+  // From behind the bowler everything on the pitch line overlaps in the image,
+  // so judge "near" by depth from a rough first fit of the whole track.
+  const rough = fitTrajectory({ P, pts, bounceIndex: findBounce(pts).index, R, pitchLength: settings.pitchLength, maxIter: 60 });
+  const nearZ = (settings.maxImpactDistance ?? 5) + 1.5;
+  const isNear = p => rough.model.position(rough.params, p.t)[2] < nearZ;
   let impactIndex = overrides.impactIndex;
   if (impactIndex === undefined) {
-    // 2D change point gives an upper bound; the 3D scan finds the earliest
-    // frame that breaks away from a physical flight path.
-    const coarse = findImpact(pts, bounceGuess ?? 0);
-    impactIndex = scanImpact3d({ P, pts, bounceIndex: bounceGuess, R, pitchLength: settings.pitchLength, upTo: Math.min(pts.length, coarse + 1) });
+    impactIndex = scanImpact3d({
+      P, pts, R, pitchLength: settings.pitchLength, isNear,
+      bounceOf: head => ('bounceIndex' in overrides ? overrides.bounceIndex : findBounce(head).index),
+    });
   }
   const pre = pts.slice(0, impactIndex);
   const bounceIndex = 'bounceIndex' in overrides ? overrides.bounceIndex : findBounce(pre).index;
@@ -65,5 +73,6 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
     bounceIndex,
     impactIndex: lastIdx + 1,
     track: pts,
+    removed,
   };
 }
