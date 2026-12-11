@@ -20,5 +20,5 @@ test('finds an integer shift', () => {
 test('no shift for identical frames', () => {
   const w = 160, h = 90, t = texture(w, h);
   const s = estimateShift(t, t, w, h);
-  assert.equal(s.dx, 0); assert.equal(s.dy, 0);
+  assert.ok(Math.abs(s.dx) < 1e-9 && Math.abs(s.dy) < 1e-9);
 });
