@@ -138,6 +138,13 @@ export function fitWithTrim({ P, pts, bounceIndex, R, pitchLength, maxTrim = 4, 
   return { ...fit, usedPoints: used, used: used.length, bounceIndex: bIdx, rmsPx: Math.sqrt(sq / fit.pixelErrors.length) };
 }
 
+/** Does a fitted bounce look like a real one (pace kept, sensible rebound, modest seam)? */
+export function physicalBounce([, , , ux, uy, uz, vx, vy, vz]) {
+  const pace = vz / uz;
+  const rebound = vy / Math.max(0.1, -uy);
+  return pace > 0.65 && pace < 1.05 && rebound > 0.2 && rebound < 1.1 && Math.abs(vx - ux) < 2.5;
+}
+
 /**
  * Find the impact with the physics model: for each candidate frame where the
  * ball is near the batter, fit a flight path (with its own bounce) to the
@@ -164,6 +171,13 @@ export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, boun
       return px ? Math.hypot(px[0] - q.x, px[1] - q.y) : Infinity;
     };
     if (!(err(pts[k]) > tol && err(pts[k + 1]) > tol)) continue;
+    // Prediction broke, but maybe only because the path was poorly pinned
+    // down (e.g. seam movement just after pitching). If the next points can
+    // be absorbed into the same flight path, it was not an impact.
+    if (b !== null && k + 3 <= pts.length) {
+      const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: b, R, pitchLength, maxIter: 80 });
+      if (g.isBounce && g.pixelErrors.slice(k).every(e => e < tol) && Math.max(...g.pixelErrors) < 2 * tol && physicalBounce(g.params)) continue;
+    }
     // The path broke. Was it just the ball pitching? Try a bounce right here.
     if (b === null) { // no bounce yet: a break may just be the ball pitching
       let isPitch = false;
