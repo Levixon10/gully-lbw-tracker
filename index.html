@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b1220">
+  <title>Gully LBW Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- Home -->
+  <section id="screen-home" class="screen active">
+    <header class="brand">
+      <img src="icons/icon.svg" alt="" width="56" height="56">
+      <div>
+        <h1>Gully LBW Tracker</h1>
+        <p class="muted">Stand behind the bowler's stumps, hold steady, tap APPEAL.</p>
+      </div>
+    </header>
+    <div id="home-status" class="card status"></div>
+    <nav class="menu">
+      <button class="big primary" data-go="live">▶ Start umpiring</button>
+      <button class="big" data-go="calibrate">🎯 Calibrate stumps</button>
+      <button class="big" data-go="demo">🧪 Try the demo</button>
+      <button class="big" data-go="history">📋 Decisions</button>
+      <button class="big" data-go="settings">⚙️ Settings</button>
+      <button class="big ghost" data-go="help">❓ How it works</button>
+    </nav>
+  </section>
+
+  <!-- Calibrate -->
+  <section id="screen-calibrate" class="screen camera-screen">
+    <div class="stage">
+      <video id="cal-video" playsinline muted></video>
+      <canvas id="cal-canvas"></canvas>
+      <canvas id="cal-loupe" class="loupe hidden" width="160" height="160"></canvas>
+    </div>
+    <div class="hud top">
+      <button class="pill" data-go="home">✕</button>
+      <div id="cal-step" class="pill wide">Point the camera down the pitch</div>
+    </div>
+    <div class="hud bottom">
+      <button id="cal-undo" class="pill" disabled>↶ Undo</button>
+      <button id="cal-freeze" class="pill primary">📸 Freeze frame</button>
+      <button id="cal-save" class="pill primary hidden">✔ Save</button>
+    </div>
+  </section>
+
+  <!-- Live umpiring -->
+  <section id="screen-live" class="screen camera-screen">
+    <div class="stage">
+      <video id="live-video" playsinline muted></video>
+      <canvas id="live-overlay"></canvas>
+    </div>
+    <div class="hud top">
+      <button class="pill" data-go="home">✕</button>
+      <div id="live-info" class="pill wide">Starting camera…</div>
+      <div id="live-steady" class="pill">●</div>
+    </div>
+    <div class="hud bottom">
+      <button id="live-appeal" class="appeal" disabled>APPEAL!</button>
+    </div>
+  </section>
+
+  <!-- Processing -->
+  <section id="screen-processing" class="screen center">
+    <div class="card">
+      <h2>Ball tracking…</h2>
+      <progress id="proc-progress" max="1" value="0"></progress>
+      <p id="proc-step" class="muted">Finding the ball</p>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <section id="screen-result" class="screen">
+    <div class="result-head">
+      <button class="pill" data-go="live">← Next ball</button>
+      <div id="res-verdict" class="verdict">—</div>
+      <div class="conf"><span id="res-conf">–</span><small>confidence</small></div>
+    </div>
+    <p id="res-reason" class="reason"></p>
+    <div class="checks">
+      <div class="check" id="chk-pitching"><small>Pitching</small><b>–</b></div>
+      <div class="check" id="chk-impact"><small>Impact</small><b>–</b></div>
+      <div class="check" id="chk-wickets"><small>Wickets</small><b>–</b></div>
+    </div>
+    <div class="views">
+      <figure><canvas id="res-replay"></canvas><figcaption>Replay <input id="res-scrub" type="range" min="0" max="0" value="0"></figcaption></figure>
+      <figure><canvas id="res-stumps" width="360" height="300"></canvas><figcaption>At the stumps</figcaption></figure>
+      <figure><canvas id="res-pitch" width="200" height="420"></canvas><figcaption>Pitch map</figcaption></figure>
+    </div>
+    <div class="row">
+      <label class="toggle"><input id="res-shot" type="checkbox" checked> Batter played a shot</label>
+      <button id="res-review" class="pill">✏️ Review track</button>
+      <button id="res-play" class="pill">▶ Play</button>
+    </div>
+    <p id="res-quality" class="muted small"></p>
+  </section>
+
+  <!-- Review -->
+  <section id="screen-review" class="screen camera-screen">
+    <div class="stage"><canvas id="rev-canvas"></canvas></div>
+    <div class="hud top">
+      <button class="pill" data-go="result">✕</button>
+      <div id="rev-info" class="pill wide">Tap the ball to mark it</div>
+    </div>
+    <div class="hud bottom review-bar">
+      <button id="rev-prev" class="pill">◀</button>
+      <input id="rev-scrub" type="range" min="0" max="0" value="0">
+      <button id="rev-next" class="pill">▶</button>
+      <button id="rev-del" class="pill">🗑</button>
+      <button id="rev-bounce" class="pill">⬇ Bounce</button>
+      <button id="rev-impact" class="pill">🦵 Impact</button>
+      <button id="rev-apply" class="pill primary">Re-judge</button>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section id="screen-settings" class="screen">
+    <header class="bar"><button class="pill" data-go="home">←</button><h2>Settings</h2></header>
+    <form id="settings-form" class="form"></form>
+  </section>
+
+  <!-- History -->
+  <section id="screen-history" class="screen">
+    <header class="bar"><button class="pill" data-go="home">←</button><h2>Decisions</h2>
+      <button id="hist-clear" class="pill ghost">Clear</button></header>
+    <ul id="hist-list" class="list"></ul>
+  </section>
+
+  <!-- Help -->
+  <section id="screen-help" class="screen">
+    <header class="bar"><button class="pill" data-go="home">←</button><h2>How it works</h2></header>
+    <article class="prose" id="help-body"></article>
+  </section>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
