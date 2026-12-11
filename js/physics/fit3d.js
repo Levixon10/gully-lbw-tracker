@@ -21,13 +21,13 @@ function ballisticVelocity(A, ta, B, tb) {
   ];
 }
 
-function initBounce(P, pts, k, R, pitchLength) {
+function initBounce(P, pts, k, R, pitchLength, speed = 22) {
   const tb = (pts[k - 1].t + pts[k].t) / 2;
   const near = pts[k - 1].y > pts[k].y ? pts[k - 1] : pts[k];
   const g = pixelToGround(P, [near.x, near.y + (near.r || 0)]) || [0, 0, pitchLength / 3];
   const B = [g[0], R, g[2]];
   const first = pts[0], last = pts[pts.length - 1];
-  const zFirst = Math.min(pitchLength + 0.5, B[2] + 22 * (tb - first.t));
+  const zFirst = Math.min(pitchLength + 0.5, B[2] + speed * (tb - first.t));
   const X0 = pointAt(P, first, zFirst) || [B[0], 1.5, zFirst];
   // velocity arriving at the bounce: from X0 at t0 to B at tb, then add g*dt
   const u0 = ballisticVelocity(X0, first.t, B, tb);
@@ -54,13 +54,12 @@ function initFullToss(P, pts, R) {
  * @param {number} o.R ball radius
  * @param {number} o.pitchLength
  */
-export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength, maxIter = 200 }) {
+export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength, maxIter = 200, speeds = [22, 14, 32] }) {
   const C = cameraCenter(P);
   // One point after the bounce is enough when the physical priors hold it.
   const isBounce = bounceIndex !== null && bounceIndex !== undefined && bounceIndex >= 2 && bounceIndex <= pts.length - 1;
   const t0 = pts[0].t;
   const model = isBounce ? bounceModel(R) : fullTossModel(t0);
-  const p0 = isBounce ? initBounce(P, pts, bounceIndex, R, pitchLength) : initFullToss(P, pts, R);
   const nPre = isBounce ? bounceIndex : 0;
 
   const residuals = p => {
@@ -91,7 +90,16 @@ export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength, maxIter = 2
     return res;
   };
 
-  const fit = levenbergMarquardt(residuals, p0, { maxIter });
+  // Multi-start over plausible paces: a single start can settle in a wrong
+  // depth (the camera looks straight down the line of flight).
+  const starts = isBounce
+    ? speeds.map(v => initBounce(P, pts, bounceIndex, R, pitchLength, v))
+    : [initFullToss(P, pts, R)];
+  let fit = null;
+  for (const p0 of starts) {
+    const f = levenbergMarquardt(residuals, p0, { maxIter });
+    if (!fit || f.cost < fit.cost) fit = f;
+  }
   const pixelErrors = pts.map(pt => {
     const px = project(P, model.position(fit.params, pt.t));
     return px ? Math.hypot(px[0] - pt.x, px[1] - pt.y) : Infinity;
@@ -163,7 +171,7 @@ export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, boun
     const head = pts.slice(0, k);
     const found = bounceOf ? bounceOf(head) : null;
     const b = found ?? (knownBounce !== null && knownBounce < k ? knownBounce : null);
-    const f = fitTrajectory({ P, pts: head, bounceIndex: b, R, pitchLength, maxIter: 80 });
+    const f = fitTrajectory({ P, pts: head, bounceIndex: b, R, pitchLength, maxIter: 80, speeds: [22] });
     const sorted = f.pixelErrors.slice().sort((a, c) => a - c);
     const med = sorted[sorted.length >> 1];
     const tol = Math.max(4, 4 * med);
@@ -180,7 +188,7 @@ export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, boun
       // the bounce frame itself is only known to +-1 frame
       const absorbed = [b, b + 1, b - 1].some(bi => {
         if (bi < 2 || bi > k + 1) return false;
-        const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: bi, R, pitchLength, maxIter: 80 });
+        const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: bi, R, pitchLength, maxIter: 80, speeds: [22] });
         return g.isBounce && g.pixelErrors.slice(k).every(e => e < tol) && physicalBounce(g.params);
       });
       if (absorbed) continue;
@@ -190,13 +198,13 @@ export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, boun
       let isPitch = false;
       // a small wobble before pitching is not an impact either
       if (k + 3 <= pts.length) {
-        const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: null, R, pitchLength, maxIter: 80 });
+        const g = fitTrajectory({ P, pts: pts.slice(0, k + 3), bounceIndex: null, R, pitchLength, maxIter: 80, speeds: [22] });
         if (g.pixelErrors.slice(k).every(e => e < tol)) continue;
       }
       // the ball may be about to pitch: try a bounce over the next few frames
       for (const bi of [k, k + 1, k + 2, k + 3]) {
         if (bi + 2 > pts.length) continue;
-        const g = fitTrajectory({ P, pts: pts.slice(0, bi + 2), bounceIndex: bi, R, pitchLength, maxIter: 80 });
+        const g = fitTrajectory({ P, pts: pts.slice(0, bi + 2), bounceIndex: bi, R, pitchLength, maxIter: 80, speeds: [22] });
         const tail = g.pixelErrors.slice(k);
         const gs = g.pixelErrors.slice(0, k).sort((a, c) => a - c);
         const gTol = Math.max(4, 4 * gs[gs.length >> 1]);
