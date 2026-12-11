@@ -1,10 +1,94 @@
 # Gully LBW Tracker
 
-A phone-based LBW (leg before wicket) decision assistant for local and gully cricket.
+A phone-based **LBW (leg before wicket) decision assistant** for gully and local
+cricket. The umpire stands behind the bowler's stumps holding the phone. When
+the bowler appeals, the umpire taps **APPEAL!** and the app:
 
-The umpire stands behind the bowler's stumps holding the phone steady. When the
-bowler appeals, the umpire taps **APPEAL** and the app analyses the last few
-seconds of video, reconstructs the ball's path and gives an **OUT / NOT OUT**
-decision with a confidence score.
+1. looks back over the last few seconds of video,
+2. finds the ball in every frame and links it into a track,
+3. finds where it **pitched** and where it **hit the pad**,
+4. fits a real 3D flight path (gravity, one bounce, pace) to the track,
+5. projects that path on to the stumps, and
+6. applies the ICC DRS rules to give **OUT / NOT OUT with a confidence score**.
 
-> Work in progress.
+It runs entirely on the phone, offline, as a web app (PWA) — nothing to install
+from a store and no data leaves the phone.
+
+![screens: verdict, the three checks, replay with the tracked path, stumps view, pitch map](docs/result-screen.png)
+
+## Using it
+
+| Step | What to do |
+| --- | --- |
+| Settings | Set the pitch length (pace it out — gully pitches are rarely 22 yards), stumps size, ball type/colour and batter hand. |
+| Calibrate | Stand behind the bowler's stumps, landscape. Zoom so the far stumps are big but both ends are visible. **Freeze**, then tap the 6 points it asks for (a magnifier helps). |
+| Umpire | **Start umpiring**, keep the yellow lines on the stumps (the dot turns red if you drift), tap **APPEAL!** after the appeal. |
+| Decide | Read the verdict; untick *Batter played a shot* if no shot was offered. If tracking went wrong, **Review track**: tap the ball in each frame, mark bounce/impact, **Re-judge**. |
+| Demo | **Try the demo** renders synthetic deliveries and runs them through the real pipeline. |
+
+### Gully rules
+
+* *Umpire's call is OUT* — off by default (benefit of the doubt to the batter).
+* *Allow LBW pitching outside leg* — for groups that don't play that rule.
+* Any "stumps": set the width/height of your bricks, crate or chalk marks.
+
+## The confidence score
+
+The fit gives not just one path but how uncertain each parameter is. The app
+draws hundreds of plausible paths from that uncertainty (plus the uncertainty
+in the exact impact frame), re-judges each one, and counts how many agree with
+the verdict. That share is then pulled towards 50 % when the tracking itself
+was weak: few frames, a rough fit, a long way from pad to stumps. The cloud of
+blue dots on the stumps view shows those simulated paths.
+
+## Accuracy (synthetic benchmark)
+
+`node tools/benchmark.mjs 6` renders seven kinds of delivery with six noise
+seeds each (960×540 @ 60 fps, tennis ball, moving bowler) and runs tracking +
+judging end to end:
+
+```
+Plumb in front                       truth OUT     ✓100 ✓99 ✓100 ✓100 ✓100 ✓100 err 6.1 cm
+Missing leg                          truth NOT OUT ✓100 ✓100 ✓100 ✓100 ✓100 ✓100 err 0.7 cm
+Pitched outside leg                  truth NOT OUT ✓100 ✓100 ✓100 ✓100 ✓100 ✓100 err 3.1 cm
+Going over the top                   truth NOT OUT ✓96 ✓100 ✓100 ✓100 ✓100 ✓100 err 9.6 cm
+Clipping off stump (umpire's call)   truth NOT OUT ✓94 ✓96 ✓100 ✓97 ✓99 ✓98   err 5.0 cm
+Hit outside off, playing a shot      truth NOT OUT ✓93 ✓95 ✓100 ✓97 ✓100 ✓98  err 5.3 cm
+Yorker on the toe                    truth OUT     ✓90 ✓69 ✓91 ✓91 ✓92 ✓79    err 10.7 cm
+
+Correct 42/42 (100%), mean stump-point error 5.8 cm
+```
+
+Real grounds are harder (light, shadows, a batter's moving legs, hand shake),
+so use the **Review track** screen when the replay doesn't follow the ball.
+
+## Running it
+
+It must be served over **https** (browsers only allow the camera there).
+
+```bash
+bash scripts/serve.sh          # HTTPS on your Wi-Fi with a self-signed cert
+# or any static host (GitHub Pages, Netlify, …)
+npm test                       # 50+ unit and end-to-end tests
+node tools/benchmark.mjs 4     # accuracy benchmark
+```
+
+Best results: Chrome on Android, 60 fps camera mode, a bright ball.
+
+## How it works
+
+See [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) for the maths: camera
+calibration from six taps, three-frame differencing, dynamic-programming
+track linking, change-point bounce detection, the 3D impact scan, the robust
+Levenberg–Marquardt fit and the Monte Carlo confidence.
+
+## Limits
+
+One phone is not six synchronised broadcast cameras. Depth along the line of
+flight comes mostly from the bounce on the ground and from physics, so very
+full deliveries (yorkers) and balls lost behind the batter are the weak spots
+— the confidence score drops accordingly. It is a fun aid for friendly games,
+not a replacement for a qualified umpire.
+
+Sister project: **gully-edge-detector** (a phone behind the stumps as a
+snickometer).
