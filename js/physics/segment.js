@@ -49,8 +49,9 @@ export function findBounce(pts, { minSide = 2, window = 6 } = {}) {
  * just after the last point. Returns the index of the first post-impact
  * point, or pts.length if none.
  */
-export function findImpact(pts, from = 0, { window = 6, minBefore = 3, threshold = 6 } = {}) {
+export function findImpact(pts, from = 0, { windowSec = 0.18, minBefore = 3, threshold = 6 } = {}) {
   const n = pts.length;
+  const window = Math.max(5, Math.round(windowSec / medianStep(pts)));
   const fit2 = (lo, hi, deg) => {
     const seg = pts.slice(lo, hi), ts = seg.map(p => p.t);
     return polyResidual(ts, seg.map(p => p.x), deg).sse + polyResidual(ts, seg.map(p => p.y), deg).sse;
@@ -92,4 +93,13 @@ function refineImpact(pts, from, k) {
     if (err > 3 * sigma) j--; else break;
   }
   return j;
+}
+
+/** Median time between consecutive points (frame period). */
+export function medianStep(pts) {
+  const d = [];
+  for (let i = 1; i < pts.length; i++) d.push(pts[i].t - pts[i - 1].t);
+  if (!d.length) return 1 / 30;
+  d.sort((a, b) => a - b);
+  return d[d.length >> 1] || 1 / 30;
 }

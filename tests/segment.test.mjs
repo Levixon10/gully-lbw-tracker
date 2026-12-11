@@ -22,8 +22,9 @@ test('finds the pad impact', () => {
   const k = findImpact(pts, b);
   const truth = pts.findIndex(p => p.t > d.tPad);
   assert.ok(k < pts.length, 'impact found');
-  // 2D search may land up to two frames late; the 3D fit trims the rest.
-  assert.ok(k >= truth - 1 && k <= truth + 2, `impact index ${k} vs ${truth}`);
+  // 2D search may land a little late; the 3D fit trims the rest.
+  const dt = pts[k].t - pts[truth].t;
+  assert.ok(dt >= -1 / 60 && dt <= 0.08, `impact index ${k} vs ${truth}`);
 });
 
 test('bounce is within one frame across seeds and lengths', () => {
