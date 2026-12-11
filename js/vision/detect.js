@@ -36,7 +36,8 @@ export function detectCandidates(gPrev, gCur, gNext, rgba, opts = {}) {
     const n = b.pixels.length || 1;
     const col = colourScore(colour, r / n, g / n, bl / n);
     const bw = b.maxX - b.minX + 1, bh = b.maxY - b.minY + 1;
-    const radius = Math.min(bw, bh) / 2;              // motion blur stretches one axis
+    // motion blur stretches one axis; partial (crescent) masks shrink the area
+    const radius = Math.max(Math.min(bw, bh) / 2, Math.min(Math.sqrt(b.area / Math.PI), Math.max(bw, bh) / 2));
     const shape = Math.min(1, b.fill / 0.6) * (b.aspect <= 2 ? 1 : 2 / b.aspect);
     const score = col * shape;
     if (score < 0.05) continue;
