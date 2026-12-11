@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { analyseDelivery } from '../js/pipeline/analyse.js';
+import { makeDelivery, observe } from '../js/sim/delivery.js';
+import { DEFAULT_SETTINGS } from '../js/config.js';
+import { standardCamera } from './helpers.mjs';
+
+const { P } = standardCamera();
+const settings = { ...DEFAULT_SETTINGS, monteCarloSamples: 200 };
+
+function run(opts, { fps = 60, seed = 4, shotOffered = true } = {}) {
+  const d = makeDelivery(opts);
+  const track = observe(d, P, { fps, seed }).map(({ t, x, y, r }) => ({ t, x, y, r }));
+  return analyseDelivery({ P, track, settings, shotOffered });
+}
+
+test('plumb in front is OUT with high confidence', () => {
+  const r = run({ release: [0.2, 2.1, 19], bounce: [0.02, 5], padZ: 1.4 });
+  assert.ok(r.ok, r.error);
+  assert.equal(r.verdict, 'OUT', r.decision.reason);
+  assert.ok(r.confidence > 0.75, `confidence ${r.confidence}`);
+});
+
+test('ball pitching outside leg is NOT OUT', () => {
+  // right-hander: leg side is +x
+  const r = run({ release: [0.6, 2.1, 19], bounce: [0.45, 5], sideways: -1.8, padZ: 1.4 });
+  assert.ok(r.ok, r.error);
+  assert.equal(r.decision.pitching, 'outside-leg');
+  assert.equal(r.verdict, 'NOT OUT');
+});
+
+test('ball going well over the stumps is NOT OUT', () => {
+  const r = run({ release: [0.2, 2.1, 19], bounce: [0, 8.5], bounceRestitution: 0.9, padZ: 2.5 });
+  assert.ok(r.ok, r.error);
+  assert.equal(r.decision.wickets, 'missing', JSON.stringify(r.geometry.atStumps));
+  assert.equal(r.verdict, 'NOT OUT');
+});
+
+test('too short a track is rejected politely', () => {
+  const r = analyseDelivery({ P, track: [{ t: 0, x: 1, y: 1 }], settings });
+  assert.equal(r.ok, false);
+});
