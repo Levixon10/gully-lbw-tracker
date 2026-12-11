@@ -37,6 +37,15 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
   const next = pts[lastIdx + 1];
   const tImpact = next ? (lastUsed.t + next.t) / 2 : lastUsed.t + step / 2;
 
+  const impactPos = fit.model.position(fit.params, tImpact);
+  if (impactPos[2] > (settings.maxImpactDistance ?? 5)) {
+    return {
+      ok: false, fit, track: pts,
+      error: `The ball was lost ${impactPos[2].toFixed(1)} m from the stumps — too early to judge. ` +
+        'Hold the phone steadier or mark the ball by hand in Review.',
+    };
+  }
+
   const assessment = assessLbw({
     fit, tImpact, frameStep: step, R, settings, shotOffered,
     samples: settings.monteCarloSamples ?? 400,

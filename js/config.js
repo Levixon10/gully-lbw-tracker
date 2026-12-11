@@ -32,6 +32,7 @@ export const DEFAULT_SETTINGS = {
   bufferSeconds: 3,
   procWidth: 480,
   monteCarloSamples: 400,
+  maxImpactDistance: 5,      // refuse to judge if the track ends further out
 };
 
 // Ratio of ball widths inside the zone for "umpire's call" style margins.

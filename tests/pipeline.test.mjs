@@ -40,3 +40,11 @@ test('too short a track is rejected politely', () => {
   const r = analyseDelivery({ P, track: [{ t: 0, x: 1, y: 1 }], settings });
   assert.equal(r.ok, false);
 });
+
+test('a track that stops far from the batter is refused', () => {
+  const d = makeDelivery({ bounce: [0, 6], padZ: 1.3 });
+  const track = observe(d, P, { fps: 60, seed: 2 }).filter(p => p.true[2] > 8).map(({ t, x, y, r }) => ({ t, x, y, r }));
+  const r = analyseDelivery({ P, track, settings });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /lost|few/i);
+});
