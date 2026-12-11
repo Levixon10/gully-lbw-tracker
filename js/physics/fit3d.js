@@ -79,8 +79,9 @@ export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength, maxIter = 2
       }
     }
     if (isBounce) {
-      const [, bz, , , uy, uz, , vy, vz] = p;
+      const [, bz, , ux, uy, uz, vx, vy, vz] = p;
       res.push((vz / uz - 0.88) / 0.1);                  // ball keeps most of its pace
+      res.push((vx - ux) / 1.2);                         // seam/spin moves it only a little sideways
       res.push((vy / Math.max(0.1, -uy) - 0.55) / 0.35);  // and bounces up
       if (nPre < 3) res.push((uz + 22) / 8);             // typical gully pace
       res.push(Math.max(0, bz - pitchLength) / 0.2);     // pitches on the pitch
