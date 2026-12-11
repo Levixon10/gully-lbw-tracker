@@ -86,6 +86,7 @@ export function implausible(fit, tFirst, tImpact, settings) {
   const a = fit.model.position(fit.params, tFirst);
   const b = fit.model.position(fit.params, tImpact);
   const speed = -fit.model.velocity(fit.params, tImpact)[2];
+  if (!fit.params.every(Number.isFinite) || !b.every(Number.isFinite)) return 'the flight path could not be fitted';
   if (fit.rmsPx > MAX_REPROJECTION_PX) return `the path fits the video poorly (${fit.rmsPx.toFixed(1)} px)`;
   if (!(speed > 5 && speed < 50)) return `pace of ${(speed * 3.6).toFixed(0)} km/h towards the batter`;
   if (a[2] - b[2] < Math.min(4, settings.pitchLength * 0.3)) return `it only travelled ${(a[2] - b[2]).toFixed(1)} m down the pitch`;
