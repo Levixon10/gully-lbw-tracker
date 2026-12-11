@@ -26,6 +26,7 @@ const FIELDS = [
   { key: 'umpiresCallOut', label: 'Gully rule: umpire\'s call is OUT', type: 'checkbox',
     hint: 'Off = benefit of the doubt goes to the batter (default).' },
   { key: 'ignoreLegSidePitching', label: 'Gully rule: allow LBW pitching outside leg', type: 'checkbox' },
+  { key: 'speak', label: 'Announce the decision out loud', type: 'checkbox' },
   { key: 'bufferSeconds', label: 'Seconds of video kept', type: 'number', step: 0.5, min: 1.5, max: 6 },
   { key: 'memoryMB', label: 'Memory for video (MB)', type: 'number', step: 10, min: 40, max: 400,
     hint: 'Lower this if the app crashes on an older phone. Higher keeps more detail.' },

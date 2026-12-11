@@ -3,6 +3,7 @@ import { $, registerScreen, go } from './dom.js';
 import { drawReplay, drawStumpsView, drawPitchMap } from './draw.js';
 import { judge } from './judge.js';
 import { state } from '../state.js';
+import { announce } from './speak.js';
 
 const LABELS = {
   'in-line': 'In line', 'outside-off': 'Outside off', 'outside-leg': 'Outside leg', 'full-toss': 'Full toss',
@@ -118,7 +119,7 @@ export function initResult() {
       const first = state.session.track[0];
       frameIndex = first ? Math.max(0, first.frame - 5) : 0;
       renderAll();
-      if (prev === 'processing') play();
+      if (prev === 'processing') { play(); announce(state.session.result, state.settings.speak); }
     },
     leave() { cancelAnimationFrame(playing); },
   });

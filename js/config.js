@@ -29,6 +29,7 @@ export const DEFAULT_SETTINGS = {
   offSideOnLeft: true,       // for a right-hander seen from the bowler's end
   umpiresCallOut: false,     // gully rule: treat umpire's call as OUT
   ignoreLegSidePitching: false, // gully rule: allow LBW pitching outside leg
+  speak: true,               // announce the verdict out loud
   bufferSeconds: 3,
   memoryMB: 150,             // frame buffer budget (lower on old phones)
   procWidth: 480,
