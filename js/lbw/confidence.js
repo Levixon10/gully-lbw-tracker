@@ -39,11 +39,13 @@ export function assessLbw({ fit, tImpact, frameStep, R, settings, shotOffered = 
   const inflate = Math.max(1, (fit.rmsPx || 1) ** 2);
   const draws = sampleParams(fit.params, fit.covariance, samples, rand, inflate);
   const tallies = { OUT: 0, 'NOT OUT': 0, pitching: {}, impact: {}, wickets: {} };
+  const cloud = [];
   for (const p of draws) {
     const t = tImpact + (rand() - 0.5) * frameStep;
     const g = lbwGeometry({ ...fit, params: p }, t, R);
     const d = decide(g, settings, R, shotOffered);
     tallies[d.verdict]++;
+    if (g.atStumps && cloud.length < 200) cloud.push(g.atStumps);
     for (const k of ['pitching', 'impact', 'wickets']) tallies[k][d[k]] = (tallies[k][d[k]] || 0) + 1;
   }
   const pOut = tallies.OUT / samples;
@@ -56,5 +58,5 @@ export function assessLbw({ fit, tImpact, frameStep, R, settings, shotOffered = 
     preBounce: fit.preBounce ?? 3,
   });
   const confidence = 0.5 + (rawConfidence - 0.5) * quality;
-  return { verdict: decision.verdict, decision, geometry, rawConfidence, quality, confidence, pOut, tallies };
+  return { verdict: decision.verdict, decision, geometry, rawConfidence, quality, confidence, pOut, tallies, cloud };
 }
