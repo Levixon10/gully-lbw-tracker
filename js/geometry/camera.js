@@ -82,3 +82,20 @@ export function apparentRadius(P, X, R, C = cameraCenter(P)) {
   if (!a || !b) return 0;
   return Math.hypot(b[0] - a[0], b[1] - a[1]);
 }
+
+/**
+ * Point along the viewing ray of a pixel where a sphere of radius R would
+ * appear with radius r pixels. Rough: tiny balls give a noisy depth.
+ */
+export function depthFromRadius(P, px, r, R) {
+  const ray = pixelRay(P, px);
+  const C = ray.origin;
+  const at = d => add(C, scale(ray.dir, d));
+  let lo = 0.3, hi = 80;
+  if (apparentRadius(P, at(hi), R, C) >= r) return at(hi);
+  for (let i = 0; i < 50; i++) {
+    const m = Math.sqrt(lo * hi);
+    if (apparentRadius(P, at(m), R, C) > r) lo = m; else hi = m;
+  }
+  return at(Math.sqrt(lo * hi));
+}
