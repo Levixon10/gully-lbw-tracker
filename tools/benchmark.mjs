@@ -1,0 +1,44 @@
+// Accuracy benchmark: render every demo scenario with several noise seeds,
+// run the full pipeline (tracking + judging) and compare with ground truth.
+//   node tools/benchmark.mjs [seeds]
+import { makeDelivery } from '../js/sim/delivery.js';
+import { renderDelivery } from '../js/sim/render.js';
+import { trackBall } from '../js/vision/trackBall.js';
+import { corridorPolygon, makeRoiTest } from '../js/vision/roi.js';
+import { DEFAULT_SETTINGS as s, BALL_COLOURS } from '../js/config.js';
+import { lookAtCamera } from '../js/sim/synthCamera.js';
+import { apparentRadius } from '../js/geometry/camera.js';
+import { analyseDelivery } from '../js/pipeline/analyse.js';
+import { lbwGeometry } from '../js/lbw/geometry.js';
+import { decide } from '../js/lbw/rules.js';
+
+const SCENARIOS = (await import('../js/ui/demo-scenarios.js')).SCENARIOS;
+const seeds = +(process.argv[2] || 4);
+const W = 960, H = 540, R = 0.0335;
+const P = lookAtCamera({ eye: [0.1, 1.7, s.pitchLength + 1.2], target: [0, 0.3, 0], width: W, height: H, fovDeg: 40 });
+const far = apparentRadius(P, [0, 0.5, 0], R), near = apparentRadius(P, [0, 2, s.pitchLength - 1], R);
+const inRoi = makeRoiTest(corridorPolygon(P, { zMax: s.pitchLength + 1, halfWidth: 1.8 }));
+const opts = { inRoi, colour: BALL_COLOURS[s.ballColour], minR: Math.max(0.6, far * 0.4), maxR: Math.max(6, near * 2.5), threshold: 18, link: { maxJump: Math.max(40, near * 12) } };
+
+let right = 0, total = 0, errSum = 0, errN = 0;
+for (const sc of SCENARIOS) {
+  const d = makeDelivery({ ...sc.d, R });
+  const truth = decide(lbwGeometry({ model: d.model, params: d.params }, d.tPad, R), s, R);
+  const tg = lbwGeometry({ model: d.model, params: d.params }, d.tPad, R);
+  const row = [];
+  for (let seed = 1; seed <= seeds; seed++) {
+    const frames = renderDelivery(d, P, { width: W, height: H, fps: 60, settings: s, seed: seed * 7919 });
+    const { track } = trackBall(frames, opts);
+    const r = analyseDelivery({ P, track, settings: { ...s, monteCarloSamples: 150 } });
+    total++;
+    if (!r.ok) { row.push('—'); continue; }
+    const ok = r.verdict === truth.verdict;
+    if (ok) right++;
+    if (r.geometry.atStumps && tg.atStumps) {
+      errSum += Math.hypot(r.geometry.atStumps[0] - tg.atStumps[0], r.geometry.atStumps[1] - tg.atStumps[1]); errN++;
+    }
+    row.push(`${ok ? '✓' : '✗'}${Math.round(r.confidence * 100)}`);
+  }
+  console.log(`${sc.name.padEnd(36)} truth ${truth.verdict.padEnd(7)} ${row.join(' ')}`);
+}
+console.log(`\nCorrect ${right}/${total} (${Math.round(100 * right / total)}%), mean stump-point error ${(100 * errSum / Math.max(1, errN)).toFixed(1)} cm`);
