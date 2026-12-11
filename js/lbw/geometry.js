@@ -38,8 +38,22 @@ export function pathToStumps(model, params, tImpact, R) {
  * @param {number} tImpact time the ball met the batter
  */
 export function lbwGeometry(fit, tImpact, R) {
-  const bounce = fit.model.bouncePoint(fit.params);
-  const impact = fit.model.position(fit.params, tImpact);
+  let bounce = fit.model.bouncePoint(fit.params);
+  let impact = fit.model.position(fit.params, tImpact);
+  if (!bounce && impact[1] < R) {
+    // No bounce was fitted but the path runs into the ground before the pad:
+    // the ball pitched just in front of the batter (yorker on the toe).
+    let a = tImpact - 1, b = tImpact;
+    if (fit.model.position(fit.params, a)[1] > R) {
+      for (let i = 0; i < 50; i++) {
+        const m = (a + b) / 2;
+        if (fit.model.position(fit.params, m)[1] > R) a = m; else b = m;
+      }
+      const g = fit.model.position(fit.params, (a + b) / 2);
+      bounce = [g[0], 0, g[2]];
+      impact = [g[0], R, g[2]];
+    }
+  }
   const { point, path } = pathToStumps(fit.model, fit.params, tImpact, R);
   return {
     bounceX: bounce ? bounce[0] : null,
