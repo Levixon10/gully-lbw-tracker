@@ -54,9 +54,10 @@ function initFullToss(P, pts, R) {
  * @param {number} o.R ball radius
  * @param {number} o.pitchLength
  */
-export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength }) {
+export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength, maxIter = 200 }) {
   const C = cameraCenter(P);
-  const isBounce = bounceIndex !== null && bounceIndex >= 2 && bounceIndex <= pts.length - 2;
+  // One point after the bounce is enough when the physical priors hold it.
+  const isBounce = bounceIndex !== null && bounceIndex !== undefined && bounceIndex >= 2 && bounceIndex <= pts.length - 1;
   const t0 = pts[0].t;
   const model = isBounce ? bounceModel(R) : fullTossModel(t0);
   const p0 = isBounce ? initBounce(P, pts, bounceIndex, R, pitchLength) : initFullToss(P, pts, R);
@@ -69,6 +70,8 @@ export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength }) {
       const px = project(P, X);
       if (!px) { res.push(1e3, 1e3); continue; }
       res.push((px[0] - pt.x) / PIXEL_SIGMA, (px[1] - pt.y) / PIXEL_SIGMA);
+      // Stay physical: over the pitch, above the ground.
+      res.push(Math.max(0, X[2] - (pitchLength + 2)) / 0.3, Math.max(0, -2 - X[2]) / 0.3, Math.max(0, R * 0.5 - X[1]) / 0.05);
       if (pt.r >= 1.5) {
         // Apparent size is a weak depth cue: tiny or blurred balls lie.
         const rp = apparentRadius(P, X, R, C);
@@ -87,7 +90,7 @@ export function fitTrajectory({ P, pts, bounceIndex, R, pitchLength }) {
     return res;
   };
 
-  const fit = levenbergMarquardt(residuals, p0, { maxIter: 200 });
+  const fit = levenbergMarquardt(residuals, p0, { maxIter });
   const pixelErrors = pts.map(pt => {
     const px = project(P, model.position(fit.params, pt.t));
     return px ? Math.hypot(px[0] - pt.x, px[1] - pt.y) : Infinity;
@@ -136,25 +139,46 @@ export function fitWithTrim({ P, pts, bounceIndex, R, pitchLength, maxTrim = 4, 
 }
 
 /**
- * Find the impact with the physics model: fit the path to the points before
- * each candidate frame and check whether the next two points leave it. This
- * catches impacts that come only a frame or two after the bounce (yorkers),
+ * Find the impact with the physics model: for each candidate frame where the
+ * ball is near the batter, fit a flight path (with its own bounce) to the
+ * points before it and check whether the next two points leave that path.
+ * Works even when the pad is hit a frame or two after pitching (yorkers),
  * where a purely 2D change-point test has too little to go on.
- * Scans from just after the bounce up to `upTo` (exclusive).
+ *
+ * @param {(p)=>boolean} isNear is a track point near enough to the batter to be the impact
+ * @param {(head)=>number|null} bounceOf bounce index finder for a track prefix
  */
-export function scanImpact3d({ P, pts, bounceIndex, R, pitchLength, upTo = pts.length }) {
-  const start = Math.max((bounceIndex ?? 0) + 2, 6);
-  for (let k = start; k < Math.min(upTo, pts.length - 1); k++) {
+export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, bounceOf, minHead = 6 }) {
+  let knownBounce = null; // a bounce this scan has already confirmed
+  for (let k = minHead; k < pts.length - 1; k++) {
+    if (!isNear(pts[k])) continue;
     const head = pts.slice(0, k);
-    const f = fitTrajectory({ P, pts: head, bounceIndex: bounceIndex !== null && bounceIndex < k - 1 ? bounceIndex : null, R, pitchLength });
-    const sorted = f.pixelErrors.slice().sort((a, b) => a - b);
+    const found = bounceOf ? bounceOf(head) : null;
+    const b = found ?? (knownBounce !== null && knownBounce < k ? knownBounce : null);
+    const f = fitTrajectory({ P, pts: head, bounceIndex: b, R, pitchLength, maxIter: 80 });
+    const sorted = f.pixelErrors.slice().sort((a, c) => a - c);
     const med = sorted[sorted.length >> 1];
     const tol = Math.max(4, 4 * med);
     const err = q => {
       const px = project(P, f.model.position(f.params, q.t));
       return px ? Math.hypot(px[0] - q.x, px[1] - q.y) : Infinity;
     };
-    if (err(pts[k]) > tol && err(pts[k + 1]) > tol) return k;
+    if (!(err(pts[k]) > tol && err(pts[k + 1]) > tol)) continue;
+    // The path broke. Was it just the ball pitching? Try a bounce right here.
+    if (b === null) { // no bounce yet: a break may just be the ball pitching
+      let isPitch = false;
+      // the bounce falls between two frames: try it either side of point k
+      for (const bi of [k, k + 1]) {
+        if (bi + 2 > pts.length) continue;
+        const g = fitTrajectory({ P, pts: pts.slice(0, bi + 2), bounceIndex: bi, R, pitchLength, maxIter: 80 });
+        const tail = g.pixelErrors.slice(k);
+        const gs = g.pixelErrors.slice(0, k).sort((a, c) => a - c);
+        const gTol = Math.max(4, 4 * gs[gs.length >> 1]);
+        if (tail.every(e => e < gTol)) { knownBounce = bi; isPitch = true; break; }
+      }
+      if (isPitch) continue; // just pitched: keep looking for the pad
+    }
+    return k;
   }
-  return Math.min(upTo, pts.length);
+  return pts.length;
 }
