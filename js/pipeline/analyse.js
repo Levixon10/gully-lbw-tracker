@@ -1,6 +1,6 @@
 // End-to-end analysis of a tracked delivery: segment, fit, decide, score.
 import { findBounce, findImpact, medianStep } from '../physics/segment.js';
-import { fitWithTrim } from '../physics/fit3d.js';
+import { fitWithTrim, scanImpact3d } from '../physics/fit3d.js';
 import { assessLbw } from '../lbw/confidence.js';
 import { BALLS, MIN_TRACK_POINTS } from '../config.js';
 
@@ -22,7 +22,13 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
 
   // Impact first on the raw track (bounce search must not see post-impact points).
   let bounceGuess = 'bounceIndex' in overrides ? overrides.bounceIndex : findBounce(pts).index;
-  let impactIndex = overrides.impactIndex ?? findImpact(pts, bounceGuess ?? 0);
+  let impactIndex = overrides.impactIndex;
+  if (impactIndex === undefined) {
+    // 2D change point gives an upper bound; the 3D scan finds the earliest
+    // frame that breaks away from a physical flight path.
+    const coarse = findImpact(pts, bounceGuess ?? 0);
+    impactIndex = scanImpact3d({ P, pts, bounceIndex: bounceGuess, R, pitchLength: settings.pitchLength, upTo: Math.min(pts.length, coarse + 1) });
+  }
   const pre = pts.slice(0, impactIndex);
   const bounceIndex = 'bounceIndex' in overrides ? overrides.bounceIndex : findBounce(pre).index;
 

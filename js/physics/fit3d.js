@@ -134,3 +134,27 @@ export function fitWithTrim({ P, pts, bounceIndex, R, pitchLength, maxTrim = 4, 
   const sq = fit.pixelErrors.reduce((s, e) => s + e * e, 0);
   return { ...fit, usedPoints: used, used: used.length, bounceIndex: bIdx, rmsPx: Math.sqrt(sq / fit.pixelErrors.length) };
 }
+
+/**
+ * Find the impact with the physics model: fit the path to the points before
+ * each candidate frame and check whether the next two points leave it. This
+ * catches impacts that come only a frame or two after the bounce (yorkers),
+ * where a purely 2D change-point test has too little to go on.
+ * Scans from just after the bounce up to `upTo` (exclusive).
+ */
+export function scanImpact3d({ P, pts, bounceIndex, R, pitchLength, upTo = pts.length }) {
+  const start = Math.max((bounceIndex ?? 0) + 2, 6);
+  for (let k = start; k < Math.min(upTo, pts.length - 1); k++) {
+    const head = pts.slice(0, k);
+    const f = fitTrajectory({ P, pts: head, bounceIndex: bounceIndex !== null && bounceIndex < k - 1 ? bounceIndex : null, R, pitchLength });
+    const sorted = f.pixelErrors.slice().sort((a, b) => a - b);
+    const med = sorted[sorted.length >> 1];
+    const tol = Math.max(4, 4 * med);
+    const err = q => {
+      const px = project(P, f.model.position(f.params, q.t));
+      return px ? Math.hypot(px[0] - q.x, px[1] - q.y) : Infinity;
+    };
+    if (err(pts[k]) > tol && err(pts[k + 1]) > tol) return k;
+  }
+  return Math.min(upTo, pts.length);
+}
