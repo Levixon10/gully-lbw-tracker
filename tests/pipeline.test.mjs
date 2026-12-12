@@ -4,6 +4,7 @@ import { analyseDelivery } from '../js/pipeline/analyse.js';
 import { makeDelivery, observe } from '../js/sim/delivery.js';
 import { DEFAULT_SETTINGS } from '../js/config.js';
 import { standardCamera } from './helpers.mjs';
+import { lookAtCamera } from '../js/sim/synthCamera.js';
 
 const { P } = standardCamera();
 const settings = { ...DEFAULT_SETTINGS, monteCarloSamples: 200 };
@@ -75,4 +76,27 @@ test('a real delivery passes the plausibility gate', () => {
   const r = run({ bounce: [0, 5] });
   assert.ok(r.ok, r.error);
   assert.equal(implausible(r.fit, r.track[0].t, r.tImpact, settings), null);
+});
+
+// A short gully pitch (16 yd) with a crate as the stumps: the same code must
+// judge it, using only the measurements from the pitch-size screen.
+const short = { ...DEFAULT_SETTINGS, monteCarloSamples: 200, pitchLength: 14.63, stumpWidth: 0.36, stumpHeight: 0.5 };
+const Pshort = lookAtCamera({ eye: [0.1, 1.7, short.pitchLength + 1.2], target: [0, 0.3, 0], width: 1280, height: 720, fovDeg: 40 });
+const runShort = (opts, seed = 5) => {
+  const d = makeDelivery(opts);
+  const track = observe(d, Pshort, { fps: 60, seed }).map(({ t, x, y, r }) => ({ t, x, y, r }));
+  return analyseDelivery({ P: Pshort, track, settings: short, shotOffered: true });
+};
+
+test('short pitch: straight ball into the pad is OUT', () => {
+  const r = runShort({ release: [0.2, 2.0, 13.8], bounce: [0.02, 2.5], speed: 20, padZ: 1.2 });
+  assert.ok(r.ok, r.error);
+  assert.equal(r.verdict, 'OUT', r.decision.reason);
+});
+
+test('short pitch: ball bouncing over a low crate is NOT OUT', () => {
+  const r = runShort({ release: [0.2, 2.0, 13.8], bounce: [0, 6], speed: 20, bounceRestitution: 0.8, padZ: 2.2 });
+  assert.ok(r.ok, r.error);
+  assert.equal(r.decision.wickets, 'missing', JSON.stringify(r.geometry.atStumps));
+  assert.equal(r.verdict, 'NOT OUT');
 });
