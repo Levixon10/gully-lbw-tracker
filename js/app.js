@@ -12,15 +12,18 @@ import { initDemo } from './ui/demo.js';
 import { stopCamera } from './capture/camera.js';
 import { allowSleep } from './capture/wakeLock.js';
 import { state, refreshStored } from './state.js';
+import { describePitch, pitchChanged } from './store/pitch.js';
 
 function homeStatus() {
   refreshStored();
   const el = $('#home-status');
   const s = state.settings, c = state.cal;
-  const pitch = `${s.pitchLength.toFixed(2)} m pitch · ${s.batter}-handed batter · ${s.ball} ball`;
-  el.textContent = c
-    ? `✅ Calibrated ${new Date(c.savedAt).toLocaleDateString()} · ${pitch}`
-    : `⚠️ Not calibrated yet — do that first at the ground. · ${pitch}`;
+  const pitch = `${describePitch(s)} · ${s.batter}-handed batter · ${s.ball} ball`;
+  el.textContent = !c
+    ? `⚠️ Not calibrated yet — do that first at the ground. · ${pitch}`
+    : pitchChanged(c, s)
+      ? `⚠️ Pitch size changed since the last calibration — please calibrate again. · ${pitch}`
+      : `✅ Calibrated ${new Date(c.savedAt).toLocaleDateString()} · ${pitch}`;
 }
 
 wireNavigation();

@@ -3,6 +3,7 @@ import { $, registerScreen, toast } from './dom.js';
 import { saveSettings } from '../store/settings.js';
 import { DEFAULT_SETTINGS, BALLS, BALL_COLOURS } from '../config.js';
 import { state, refreshStored } from '../state.js';
+import { validatePitch, pitchChanged } from '../store/pitch.js';
 
 const opts = o => Object.entries(o).map(([v, d]) => [v, d.label]);
 
@@ -11,16 +12,18 @@ const FIELDS = [
   { key: 'ball', label: 'Ball', type: 'select', options: opts(BALLS) },
   { key: 'ballColour', label: 'Ball colour', type: 'select', options: opts(BALL_COLOURS),
     hint: 'Picking the colour helps ignore shirts, shadows and birds.' },
-  { key: 'pitchLength', label: 'Pitch length (stump to stump, m)', type: 'number', step: 0.1, min: 8, max: 25,
-    hint: '22 yards = 20.12 m. Gully pitches are often shorter — pace it out (1 big step ≈ 0.9 m).' },
+  { key: 'pitchLength', label: 'Pitch length (stump to stump, m)', type: 'number', step: 0.01, min: 5, max: 30,
+    hint: '22 yards = 20.12 m. Easier: Calibrate → 📏 lets you enter it in feet, yards or steps.' },
   { key: 'stumpWidth', label: 'Stumps width (outside to outside, m)', type: 'number', step: 0.005, min: 0.1, max: 0.6,
     hint: 'Standard 0.2286 m (9 in). Measure your own stumps, bricks or crate.' },
   { key: 'stumpHeight', label: 'Stumps height (m)', type: 'number', step: 0.01, min: 0.3, max: 1.2,
     hint: 'Standard 0.711 m (28 in).' },
-  { key: 'nearRefDistance', label: 'Near marks: distance from batter\'s stumps (m)', type: 'number', step: 0.1, min: 3, max: 30,
-    hint: 'Normally the bowler\'s stumps (same as pitch length).' },
-  { key: 'nearRefWidth', label: 'Near marks: gap between them (m)', type: 'number', step: 0.01, min: 0.1, max: 3,
-    hint: 'Normally the bowler\'s stumps width. Two shoes 1 m apart work too.' },
+  { key: 'nearRefMode', label: 'Bowler\'s end calibration marks', type: 'select',
+    options: [['bowler', 'Bowler\'s stumps (follow the pitch length)'], ['custom', 'Two other marks (set below)']] },
+  { key: 'nearRefDistance', label: 'Other marks: distance from batter\'s stumps (m)', type: 'number', step: 0.01, min: 2, max: 35,
+    hint: 'Only used with "Two other marks".' },
+  { key: 'nearRefWidth', label: 'Other marks: gap between them (m)', type: 'number', step: 0.01, min: 0.05, max: 5,
+    hint: 'Only used with "Two other marks". Two shoes 1 m apart work well.' },
   { key: 'offSideOnLeft', label: 'Right-hander\'s off side is on the LEFT of my screen', type: 'checkbox',
     hint: 'True when filming from behind the bowler. Untick if your camera view is mirrored.' },
   { key: 'umpiresCallOut', label: 'Gully rule: umpire\'s call is OUT', type: 'checkbox',
@@ -76,8 +79,11 @@ export function initSettings() {
       else if (f.type === 'number') { const v = parseFloat(el.value); if (Number.isFinite(v)) next[f.key] = v; }
       else next[f.key] = el.value;
     }
+    const problems = validatePitch(next);
+    if (problems.length) { toast(problems.join(' '), 4000); return; }
     saveSettings(next); refreshStored();
-    toast('Settings saved. Recalibrate if you changed any measurements.');
+    toast(pitchChanged(state.cal, state.settings)
+      ? 'Saved. The pitch size changed: please calibrate again.' : 'Settings saved.', 3500);
   });
   registerScreen('settings', { enter: build });
 }
