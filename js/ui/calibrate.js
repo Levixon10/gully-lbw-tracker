@@ -14,7 +14,8 @@ import { state, refreshStored } from '../state.js';
 
 const THUMB_W = 160;
 const MAX_VIEW_ZOOM = 12;
-const HIT_PX = 26;          // finger distance (CSS px) that grabs an existing dot
+const HIT_PX = 22;          // finger distance (CSS px) that grabs an existing dot
+const DRAG_START_PX = 6;    // a dot is only moved once the finger travels this far
 const PAN_MARGIN = 0.25;    // how far (screen fraction) the zoomed picture may slide past its edge
 
 let frozen = null;      // canvas holding the frozen video frame (full resolution)
@@ -22,6 +23,7 @@ let points = {};
 let order = [];
 let hover = null;       // finger position while placing/dragging (normalised image coords)
 let dragging = null;    // id of the dot being moved, if any
+let grab = null;        // { id, x, y }: finger went down on a dot; becomes a drag once it moves
 let currentZoom = 1;    // camera zoom at calibration (must match while umpiring)
 // What part of the frozen frame is on screen: top-left (x, y) and scale s,
 // all in normalised image coordinates (s = 1 shows the whole frame).
@@ -188,7 +190,7 @@ function startPinch() {
   const [a, b] = [...pointers.values()];
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mid0: toImage(mid.x, mid.y), s0: view.s };
-  hover = null; dragging = null; gestureCancelled = true;
+  hover = null; dragging = null; grab = null; gestureCancelled = true;
 }
 
 function movePinch() {
@@ -212,8 +214,12 @@ function onDown(e) {
   if (pointers.size > 2) return;
   gestureCancelled = false;
   const p = local(e);
-  dragging = hitDot(p.x, p.y);
-  hover = dragging ? points[dragging] : toImage(p.x, p.y);
+  // On a dot: a drag moves it, a plain tap still places the next point
+  // (stump dots sit very close together when zoomed out).
+  const id = hitDot(p.x, p.y);
+  grab = id ? { id, x: p.x, y: p.y, start: points[id] } : null;
+  dragging = null;
+  hover = toImage(p.x, p.y);
   draw();
 }
 
@@ -223,8 +229,17 @@ function onMove(e) {
   if (pinch && pointers.size >= 2) { movePinch(); return; }
   if (!hover || gestureCancelled) return;
   const p = local(e);
-  hover = toImage(p.x, p.y);
-  if (dragging) { points[dragging] = hover; draw(); } else drawLoupe();
+  if (grab && !dragging && Math.hypot(p.x - grab.x, p.y - grab.y) > DRAG_START_PX) {
+    dragging = grab.id;
+    hover = points[dragging];
+  }
+  if (dragging) {
+    // move the dot by the finger's motion (it need not sit under the finger)
+    const a = toImage(grab.x, grab.y), b = toImage(p.x, p.y);
+    points[dragging] = [Math.min(1, Math.max(0, grab.start[0] + b[0] - a[0])), Math.min(1, Math.max(0, grab.start[1] + b[1] - a[1]))];
+    hover = points[dragging];
+    draw();
+  } else { hover = toImage(p.x, p.y); drawLoupe(); }
 }
 
 function onUp(e) {
@@ -236,7 +251,7 @@ function onUp(e) {
     const next = CAL_POINTS.find(p => !points[p.id]);
     if (next) { points[next.id] = hover; order.push(next.id); }
   }
-  hover = null; dragging = null; gestureCancelled = false;
+  hover = null; dragging = null; grab = null; gestureCancelled = false;
   draw();
 }
 
