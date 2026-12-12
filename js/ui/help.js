@@ -5,8 +5,9 @@ const HTML = `
 <h3>Setting up (once per ground)</h3>
 <ol>
   <li>Stand <b>behind the bowler's stumps</b>, like a TV camera. Hold the phone in landscape, both hands, elbows tucked in — or wedge it on a bag or tripod.</li>
-  <li>In <b>Settings</b>, set the pitch length and the stumps size. Gully pitches are rarely 22 yards: pace it out.</li>
-  <li>Tap <b>Calibrate stumps</b>, aim so both sets of stumps are in view, <b>Freeze</b>, then tap the six points it asks for (a magnifier helps you hit them exactly).</li>
+  <li>Tap <b>Calibrate stumps</b>. First enter this pitch's size (📏): the length stump to stump in metres, feet, yards or your own steps, and how wide and tall your stumps are (bricks, a crate or chalk lines are fine — just measure them). Gully pitches are rarely 22 yards, and the decision depends on these numbers.</li>
+  <li>Aim so both sets of stumps are in view and <b>Freeze</b>. Then tap the six points it asks for. <b>Pinch</b> (or use <b>+ / −</b>, or the mouse wheel) to zoom in on the stumps, move around with two fingers, and drag any dot to fine-tune it. The magnifier shows exactly where your finger is.</li>
+  <li>The bowler's-end marks are normally the bases of the bowler's stumps. If those are hidden or there are none, put two shoes or bricks across the pitch, measure how far they are from the batter's stumps and how far apart, and choose <i>Two other marks</i>.</li>
 </ol>
 <h3>Umpiring</h3>
 <ol>

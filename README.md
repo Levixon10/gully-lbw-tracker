@@ -20,8 +20,9 @@ from a store and no data leaves the phone.
 
 | Step | What to do |
 | --- | --- |
-| Settings | Set the pitch length (pace it out — gully pitches are rarely 22 yards), stumps size, ball type/colour and batter hand. |
-| Calibrate | Stand behind the bowler's stumps, landscape. Zoom so the far stumps are big but both ends are visible. **Freeze**, then tap the 6 points it asks for (a magnifier helps). |
+| Pitch size | Calibrate opens with **📏 Pitch size**: the length stump to stump (metres, feet, yards or your own steps; presets for 22/20/18/16 yd) and your stumps' width and height (standard, junior, or measure your bricks/crate). The bowler's-end marks follow the pitch length, or use two marks you measured. |
+| Calibrate | Stand behind the bowler's stumps, landscape. Zoom the camera so the far stumps are big but both ends are visible. **Freeze**, then tap the 6 points it asks for. Pinch, **+ / −** or the mouse wheel zooms the frozen picture, two fingers pan, and any dot can be dragged to fine-tune. |
+| Settings | Ball type/colour, batter hand, gully rules. The pitch numbers are here too. |
 | Umpire | **Start umpiring**, keep the yellow lines on the stumps (the dot turns red if you drift), tap **APPEAL!** after the appeal. |
 | Decide | Read the verdict; untick *Batter played a shot* if no shot was offered. If tracking went wrong, **Review track**: tap the ball in each frame, mark bounce/impact, **Re-judge**. |
 | Demo | **Try the demo** renders synthetic deliveries and runs them through the real pipeline. |
