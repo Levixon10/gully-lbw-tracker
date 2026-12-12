@@ -219,7 +219,9 @@ export function scanImpact3d({ P, pts, R, pitchLength, isNear = () => true, boun
         const tail = g.pixelErrors.slice(k);
         const gs = g.pixelErrors.slice(0, k).sort((a, c) => a - c);
         const gTol = Math.max(4, 4 * gs[gs.length >> 1]);
-        if (tail.every(e => e < gTol)) { knownBounce = bi; isPitch = true; break; }
+        // With only two points after it, a "bounce" fits almost anything (the
+        // pad deflection included), so it must also look like a real bounce.
+        if (tail.every(e => e < gTol) && g.isBounce && physicalBounce(g.params)) { knownBounce = bi; isPitch = true; break; }
       }
       if (isPitch) continue; // just pitched: keep looking for the pad
     }
