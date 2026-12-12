@@ -1,5 +1,5 @@
 // Offline cache for the whole app (bump CACHE when shipping changes).
-const CACHE = 'gully-lbw-v2';
+const CACHE = 'gully-lbw-v3';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css', './icons/icon.svg',
   './js/app.js',
@@ -28,9 +28,11 @@ const FILES = [
   './js/store/calibration.js',
   './js/store/codec.js',
   './js/store/history.js',
+  './js/store/pitch.js',
   './js/store/settings.js',
   './js/store/storage.js',
   './js/ui/calibrate.js',
+  './js/ui/pitchSize.js',
   './js/ui/demo-scenarios.js',
   './js/ui/demo.js',
   './js/ui/dom.js',
