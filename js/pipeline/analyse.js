@@ -52,6 +52,15 @@ export function analyseDelivery({ P, track, settings, shotOffered = true, overri
   const tImpact = next ? (lastUsed.t + next.t) / 2 : lastUsed.t + step / 2;
 
   const impactPos = fit.model.position(fit.params, tImpact);
+  // The impact was missed and the track ran on past the pad (deflection):
+  // cut it where the path reaches the stumps and try once more.
+  if (impactPos[2] < -0.3 && overrides.impactIndex === undefined && !overrides.retried) {
+    const cut = pts.findIndex(p => fit.model.position(fit.params, p.t)[2] < 0.15);
+    if (cut > MIN_TRACK_POINTS) {
+      const again = analyseDelivery({ P, track: pts, settings, shotOffered, overrides: { ...overrides, impactIndex: cut, retried: true } });
+      if (again.ok) return { ...again, removed };
+    }
+  }
   const doubt = implausible(fit, pts[0].t, tImpact, settings);
   if (doubt) {
     return { ok: false, fit, track: pts, error: `That doesn't look like a delivery: ${doubt}. Mark the ball by hand in Review if it was.` };
@@ -92,7 +101,7 @@ export function implausible(fit, tFirst, tImpact, settings) {
   if (a[2] - b[2] < Math.min(4, settings.pitchLength * 0.3)) return `it only travelled ${(a[2] - b[2]).toFixed(1)} m down the pitch`;
   // where it meets the batter: on the pitch, in front of the stumps, above ground
   if (Math.abs(b[0]) > 2.5) return `it reached the batter ${Math.abs(b[0]).toFixed(1)} m to the side of the stumps`;
-  if (b[2] < -0.3) return `it was already ${(-b[2]).toFixed(1)} m past the stumps`;
+  if (b[2] < -1) return `it was already ${(-b[2]).toFixed(1)} m past the stumps`;
   if (b[1] < -0.2 || b[1] > 3) return `it reached the batter ${b[1].toFixed(1)} m above the ground`;
   return null;
 }
