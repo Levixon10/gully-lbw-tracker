@@ -21,8 +21,12 @@ export const DEFAULT_SETTINGS = {
   pitchLength: 20.12,        // stump to stump (22 yards)
   stumpWidth: 0.2286,        // outside edge to outside edge (9 in)
   stumpHeight: 0.711,        // top of the bails (28 in)
-  nearRefDistance: 20.12,    // where the near calibration marks are (default: bowler's stumps)
-  nearRefWidth: 0.2286,      // spacing of the near calibration marks
+  nearRefMode: 'bowler',     // 'bowler' = near marks are the bowler's stumps; 'custom' = other marks
+  nearRefDistance: 20.12,    // custom near marks: distance from the batter's stumps
+  nearRefWidth: 0.2286,      // custom near marks: gap between them
+  bowlerStumpWidth: 0,       // 0 = same as the batter's stumps
+  lengthUnit: 'm',           // unit shown on the pitch-size screen
+  stepLength: 0.8,           // metres per step when pacing out the pitch
   ball: 'tennis',
   ballColour: 'any',
   batter: 'right',           // 'right' | 'left'
