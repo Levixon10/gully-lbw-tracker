@@ -15,6 +15,7 @@ import { state, refreshStored } from '../state.js';
 const THUMB_W = 160;
 const MAX_VIEW_ZOOM = 12;
 const HIT_PX = 26;          // finger distance (CSS px) that grabs an existing dot
+const PAN_MARGIN = 0.25;    // how far (screen fraction) the zoomed picture may slide past its edge
 
 let frozen = null;      // canvas holding the frozen video frame (full resolution)
 let points = {};
@@ -46,9 +47,11 @@ function layout() {
 
 function clampView() {
   view.s = Math.min(MAX_VIEW_ZOOM, Math.max(1, view.s));
-  const span = 1 / view.s;
-  view.x = Math.min(1 - span, Math.max(0, view.x));
-  view.y = Math.min(1 - span, Math.max(0, view.y));
+  // The picture may slide a quarter of the screen past its edges, so a stump
+  // at the very bottom can be brought up clear of the buttons.
+  const span = 1 / view.s, m = PAN_MARGIN / view.s;
+  view.x = Math.min(1 - span + m, Math.max(-m, view.x));
+  view.y = Math.min(1 - span + m, Math.max(-m, view.y));
 }
 
 /** Normalised image coords -> canvas backing pixels. */
@@ -100,7 +103,10 @@ function draw() {
   if (frozen) {
     const fw = frozen.width, fh = frozen.height;
     ctx.imageSmoothingEnabled = view.s < 4;
-    ctx.drawImage(frozen, view.x * fw, view.y * fh, fw / view.s, fh / view.s, 0, 0, c.width, c.height);
+    // draw the visible part of the frame; outside the frame stays black
+    const [x0, y0] = toScreen([0, 0]), [x1, y1] = toScreen([1, 1]);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(frozen, x0, y0, x1 - x0, y1 - y0);
   }
   ctx.lineWidth = 2 * k;
   const line = (a, b, col) => {
