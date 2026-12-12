@@ -47,7 +47,6 @@ const TEMPLATE = `
  */
 export function editPitchSize(root, settings) {
   root.innerHTML = TEMPLATE;
-  root.classList.remove('hidden');
   const s = { ...settings };
   const el = id => $(`#${id}`, root);
 
@@ -133,7 +132,6 @@ export function editPitchSize(root, settings) {
       el('ps-error').textContent = problems.join(' ');
       el('ps-error').classList.toggle('hidden', !problems.length);
       if (problems.length) return;
-      root.classList.add('hidden');
       resolve(s);
     });
   });
