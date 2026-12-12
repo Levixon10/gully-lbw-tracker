@@ -90,5 +90,9 @@ export function implausible(fit, tFirst, tImpact, settings) {
   if (fit.rmsPx > MAX_REPROJECTION_PX) return `the path fits the video poorly (${fit.rmsPx.toFixed(1)} px)`;
   if (!(speed > 5 && speed < 50)) return `pace of ${(speed * 3.6).toFixed(0)} km/h towards the batter`;
   if (a[2] - b[2] < Math.min(4, settings.pitchLength * 0.3)) return `it only travelled ${(a[2] - b[2]).toFixed(1)} m down the pitch`;
+  // where it meets the batter: on the pitch, in front of the stumps, above ground
+  if (Math.abs(b[0]) > 2.5) return `it reached the batter ${Math.abs(b[0]).toFixed(1)} m to the side of the stumps`;
+  if (b[2] < -0.3) return `it was already ${(-b[2]).toFixed(1)} m past the stumps`;
+  if (b[1] < -0.2 || b[1] > 3) return `it reached the batter ${b[1].toFixed(1)} m above the ground`;
   return null;
 }
