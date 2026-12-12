@@ -40,6 +40,7 @@
     <div class="hud top">
       <button class="pill" data-go="home">✕</button>
       <div id="cal-step" class="pill wide">Point the camera down the pitch</div>
+      <button id="cal-pitch-btn" class="pill" title="Pitch size">📏</button>
       <label id="cal-zoom-wrap" class="pill hidden">🔍 <input id="cal-zoom" type="range" min="1" max="1" step="0.1" value="1"></label>
     </div>
     <div class="hud bottom">
@@ -47,6 +48,7 @@
       <button id="cal-freeze" class="pill primary">📸 Freeze frame</button>
       <button id="cal-save" class="pill primary hidden">✔ Save</button>
     </div>
+    <div id="cal-pitch" class="sheet hidden"><div id="cal-pitch-card" class="sheet-card card"></div></div>
   </section>
 
   <!-- Live umpiring -->
