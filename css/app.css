@@ -91,7 +91,7 @@ progress { width: 260px; height: 14px; margin: 14px 0 6px; accent-color: var(--a
 .prose { max-width: 720px; line-height: 1.55; }
 .prose h3 { margin-top: 1.4em; color: var(--accent); }
 
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); background: #111827; border: 1px solid var(--line);
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, calc(100% + 40px)); background: #111827; border: 1px solid var(--line);
   padding: 12px 18px; border-radius: 12px; transition: transform .25s; z-index: 10; max-width: 90vw; }
 .toast.show { transform: translate(-50%, 0); }
 

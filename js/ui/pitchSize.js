@@ -32,7 +32,7 @@ const TEMPLATE = `
   <label class="radio"><input type="radio" name="ps-near" value="custom"> Two other marks I measured (shoes, bricks, a crease…)</label>
   <div id="ps-near-custom" class="hidden">
     <div class="field-row">
-      <label class="grow">Distance from batter's stumps (<span class="ps-u">m</span>)<input id="ps-nd" type="number" inputmode="decimal" step="0.01" min="0.5"></label>
+      <label class="grow"><span>Distance from batter's stumps (<span class="ps-u">m</span>)</span><input id="ps-nd" type="number" inputmode="decimal" step="0.01" min="0.5"></label>
       <label class="grow">Gap between them (cm)<input id="ps-nw" type="number" inputmode="decimal" step="1" min="5" max="500"></label>
     </div>
     <div class="hint">Put the two marks across the pitch, side by side, at the same distance. Further apart and further away is more accurate.</div>
