@@ -3,6 +3,10 @@
 // 1. Monte Carlo: draw many plausible trajectories from the fit's parameter
 //    covariance (plus jitter on the impact time) and re-run the decision for
 //    each. The share that agrees with the main verdict is the raw confidence.
+//    The fit's covariance only knows about random pixel noise, so each draw
+//    also gets a model error at the stumps that grows with how far the path
+//    is projected (a slightly wrong impact frame, a skid, a seam): about
+//    1.5 cm plus 2 cm per metre, which matches the benchmark's errors.
 // 2. Track quality: few tracked points, a poor fit or a long prediction
 //    after impact all pull the confidence back towards 50/50.
 import { cholesky } from '../math/linalg.js';
@@ -10,6 +14,22 @@ import { rng, gaussian } from '../sim/delivery.js';
 import { lbwGeometry } from './geometry.js';
 import { decide } from './rules.js';
 import { clamp } from '../math/vec.js';
+
+export const MODEL_ERROR = { base: 0.015, perMetre: 0.02, impact: 0.01 };
+
+/** Add the model error to one sampled geometry (returns a new object). */
+export function jitterGeometry(g, rand, e = MODEL_ERROR) {
+  const out = { ...g };
+  if (g.atStumps) {
+    const sd = e.base + e.perMetre * Math.max(0, g.predictionDistance || 0);
+    out.atStumps = [g.atStumps[0] + gaussian(rand) * sd, g.atStumps[1] + gaussian(rand) * sd];
+  }
+  if (Number.isFinite(g.impactX)) {
+    out.impactX = g.impactX + gaussian(rand) * e.impact;
+    if (g.impact) out.impact = [out.impactX, g.impact[1], g.impact[2]];
+  }
+  return out;
+}
 
 export function sampleParams(mean, cov, count, rand, inflate = 1) {
   if (!cov) return Array.from({ length: count }, () => mean.slice());
@@ -42,7 +62,7 @@ export function assessLbw({ fit, tImpact, frameStep, R, settings, shotOffered = 
   const cloud = [];
   for (const p of draws) {
     const t = tImpact + (rand() - 0.5) * frameStep;
-    const g = lbwGeometry({ ...fit, params: p }, t, R);
+    const g = jitterGeometry(lbwGeometry({ ...fit, params: p }, t, R), rand);
     const d = decide(g, settings, R, shotOffered);
     tallies[d.verdict]++;
     if (g.atStumps && cloud.length < 200) cloud.push(g.atStumps);
