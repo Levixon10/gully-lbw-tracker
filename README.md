@@ -44,21 +44,36 @@ blue dots on the stumps view shows those simulated paths.
 
 ## Accuracy (synthetic benchmark)
 
-`node tools/benchmark.mjs 6` renders seven kinds of delivery with six noise
+`node tools/benchmark.mjs 6` renders seven kinds of delivery on a full 22-yard pitch with six noise
 seeds each (960×540 @ 60 fps, tennis ball, moving bowler) and runs tracking +
 judging end to end:
 
 ```
-Plumb in front                       truth OUT     ✓100 ✓99 ✓100 ✓100 ✓100 ✓100 err 6.1 cm
+Plumb in front                       truth OUT     ✓98 ✓98 ✓87 ✓99 ✓91 ✓99    err 6.1 cm
 Missing leg                          truth NOT OUT ✓100 ✓100 ✓100 ✓100 ✓100 ✓100 err 0.7 cm
 Pitched outside leg                  truth NOT OUT ✓100 ✓100 ✓100 ✓100 ✓100 ✓100 err 3.1 cm
 Going over the top                   truth NOT OUT ✓96 ✓100 ✓100 ✓100 ✓100 ✓100 err 9.6 cm
 Clipping off stump (umpire's call)   truth NOT OUT ✓94 ✓96 ✓100 ✓97 ✓99 ✓98   err 5.0 cm
 Hit outside off, playing a shot      truth NOT OUT ✓93 ✓95 ✓100 ✓97 ✓100 ✓98  err 5.3 cm
-Yorker on the toe                    truth OUT     ✓90 ✓69 ✓91 ✓91 ✓92 ✓79    err 10.7 cm
+Yorker on the toe                    truth OUT     ✓89 ✓57 ✓88 ✓84 ✓91 ✓66    err 12.3 cm
 
-Correct 42/42 (100%), mean stump-point error 5.8 cm
+Correct 42/42 (100%), mean stump-point error 6.0 cm
 ```
+
+The same deliveries scaled to other pitches (`PITCH=16 STUMPS=30x60 node tools/benchmark.mjs 4`, 4 seeds each):
+
+| Pitch | Stumps | Correct | Mean error at the stumps |
+| --- | --- | --- | --- |
+| 22 yd (20.12 m) | standard | 28/28 | 6.5 cm |
+| 20 yd (18.29 m) | standard | 28/28 | 4.0 cm |
+| 16 m | 30 × 60 cm crate | 27/28 | 5.0 cm |
+| 16 yd (14.63 m) | standard | 26/28 | 4.3 cm |
+| 12 m | 25 × 55 cm | 25/28 | 13.2 cm |
+
+The misses on short pitches are knife-edge balls (the true path within about
+1 cm of the edge of the stumps). Most come out as doubtful (under 85 %), but
+not all. Below about 14 m the camera is so close that accuracy drops.
+
 
 Real grounds are harder (light, shadows, a batter's moving legs, hand shake),
 so use the **Review track** screen when the replay doesn't follow the ball.
