@@ -71,9 +71,8 @@ The same deliveries scaled to other pitches (`PITCH=16 STUMPS=30x60 node tools/b
 | 12 m | 25 × 55 cm | 25/28 | 13.2 cm |
 
 The misses on short pitches are knife-edge balls (the true path within about
-1 cm of the edge of the stumps). Most come out as doubtful (under 85 %), but
+3 cm of the edge of the stumps). Most come out as doubtful (under 85 %), but
 not all. Below about 14 m the camera is so close that accuracy drops.
-
 
 Real grounds are harder (light, shadows, a batter's moving legs, hand shake),
 so use the **Review track** screen when the replay doesn't follow the ball.
