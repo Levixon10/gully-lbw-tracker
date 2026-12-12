@@ -64,11 +64,14 @@ so use the **Review track** screen when the replay doesn't follow the ball.
 
 ## Running it
 
-It must be served over **https** (browsers only allow the camera there).
+**Open it on your phone:** <https://levixon10.github.io/gully-lbw-tracker/>.
+Use *Add to Home Screen* and it works offline after that.
+
+To run your own copy, serve it over **https** (browsers only allow the camera there).
 
 ```bash
 bash scripts/serve.sh          # HTTPS on your Wi-Fi with a self-signed cert
-# or any static host (GitHub Pages, Netlify, …)
+# or any static https host
 npm test                       # 50+ unit and end-to-end tests
 node tools/benchmark.mjs 4     # accuracy benchmark
 ```
